@@ -112,22 +112,32 @@ local function volume_toggle_details(env)
       current_audio_device = result:sub(1, -2)
       sbar.exec("SwitchAudioSource -a -t output", function(available)
         local current = current_audio_device
-        local color = colors.grey
         local counter = 0
+        local device_items = {}
 
         for device in string.gmatch(available, '[^\r\n]+') do
           local color = colors.grey
           if current == device then
             color = colors.white
           end
-          sbar.add("item", "volume.device." .. counter, {
+          local device_item = sbar.add("item", "volume.device." .. counter, {
             position = "popup." .. volume_bracket.name,
             width = popup_width,
             align = "center",
             label = { string = device, color = color },
-            click_script = 'SwitchAudioSource -s "' .. device .. '" && sketchybar --set /volume.device\\.*/ label.color=' .. colors.grey .. ' --set $NAME label.color=' .. colors.white
-
           })
+          table.insert(device_items, device_item)
+
+          -- Quote the name for the shell, so names with quotes or $ work.
+          local quoted = "'" .. device:gsub("'", "'\\''") .. "'"
+          device_item:subscribe("mouse.clicked", function()
+            sbar.exec("SwitchAudioSource -s " .. quoted, function()
+              for _, other in ipairs(device_items) do
+                other:set({ label = { color = colors.grey } })
+              end
+              device_item:set({ label = { color = colors.white } })
+            end)
+          end)
           counter = counter + 1
         end
       end)
