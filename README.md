@@ -228,7 +228,7 @@ Where things come from:
 | bitwarden (mise) | Bitwarden password manager CLI | `bw get item name` |
 | just | Project command runner | `just <recipe>` (justfile) |
 | numi-cli | Natural-language calculator (Alfred `n`) | `numi-cli "20% off $80"` |
-| Claude Code, ant, auggie | AI coding assistants and Claude Platform CLI | `claude`, `ant`, `auggie` |
+| Claude Code, ant | AI coding assistant and Claude Platform CLI | `claude`, `ant` |
 | android-commandlinetools | Android SDK tools | `sdkmanager`, `adb` |
 
 ### Keyboard & window management
