@@ -374,22 +374,6 @@ else
 fi
 
 ###############################################################################
-# Oh My Zsh                                                                   #
-###############################################################################
-
-if [ ! -d "$HOME/.oh-my-zsh" ]; then
-  echo "Installing Oh My Zsh..."
-  if ! $DRY_RUN; then
-    RUNZSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-  else
-    echo "  [dry-run] install oh-my-zsh"
-  fi
-fi
-
-diag_ok "Oh My Zsh"
-echo "Oh My Zsh is ready."
-
-###############################################################################
 # Set Homebrew zsh as default shell                                           #
 ###############################################################################
 
@@ -555,17 +539,6 @@ copy_item() {
   rm -rf "$dest"; cp -R "$src" "$dest"
   echo "  Copied $src → $dest"
 }
-
-# --- Oh My Zsh custom content ---
-
-# .oh-my-zsh-custom/ in the repo maps to ~/.oh-my-zsh/custom/
-if [ -d "$DOTFILES_DIR/.oh-my-zsh-custom" ]; then
-  for item in "$DOTFILES_DIR/.oh-my-zsh-custom"/*; do
-    [ -e "$item" ] || continue
-    copy_item "$item" "$HOME/.oh-my-zsh/custom/$(basename "$item")"
-  done
-fi
-
 
 # --- Wallpaper ---
 
