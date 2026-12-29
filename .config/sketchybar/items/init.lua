@@ -3,5 +3,5 @@ require("items.spaces")
 require("items.front_app")
 require("items.svim")
 require("items.calendar")
+require("items.meeting")
 require("items.widgets")
-

@@ -173,26 +173,26 @@ wifi_up:subscribe("network_update", function(env)
   })
 end)
 
-wifi:subscribe({"wifi_change", "system_woke"}, function(env)
+wifi:subscribe({"forced", "wifi_change", "system_woke"}, function(env)
+  -- Check the VPN only after the Wi-Fi result, so the VPN icon is not
+  -- overwritten by a Wi-Fi result that arrives later.
   sbar.exec("ipconfig getifaddr en0", function(ip)
     local connected = not (ip == "")
-    wifi:set({
-      icon = {
-        string = connected and icons.wifi.connected or icons.wifi.disconnected,
-        color = connected and colors.white or colors.red,
-      },
-    })
-  end)
     sbar.exec("scutil --nc list | grep 'Connected'", function(result)
-    local connected = not (result == "")
-    if connected then
+      local vpn = not (result == "")
+      local icon = icons.wifi.disconnected
+      if vpn then
+        icon = icons.wifi.vpn
+      elseif connected then
+        icon = icons.wifi.connected
+      end
       wifi:set({
         icon = {
-          string = icons.wifi.vpn,
-          color = colors.white,
+          string = icon,
+          color = (connected or vpn) and colors.white or colors.red,
         },
       })
-    end
+    end)
   end)
 end)
 
@@ -211,6 +211,13 @@ local function toggle_details()
       ip:set({ label = result })
     end)
     sbar.exec("ipconfig getsummary en0 | awk -F ' SSID : '  '/ SSID : / {print $2}'", function(result)
+      result = result:gsub("%s+$", "")
+      -- macOS hides the SSID unless `sudo ipconfig setverbose 1` has been run once.
+      if result == "<redacted>" then
+        result = "SSID hidden by macOS"
+      elseif result == "" then
+        result = "Not connected"
+      end
       ssid:set({ label = result })
     end)
     sbar.exec("networksetup -getinfo Wi-Fi | awk -F 'Subnet mask: ' '/^Subnet mask: / {print $2}'", function(result)
