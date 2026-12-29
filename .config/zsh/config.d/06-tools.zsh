@@ -22,19 +22,80 @@ command -v fzf &>/dev/null && source <(fzf --zsh)
 # Atuin (searchable shell history; Ctrl-R, up arrow left alone)
 eval "$(atuin init zsh --disable-up-arrow)"
 
-# Zellij (terminal multiplexer) – auto-attach or create default session
-if [[ -z "$ZELLIJ" && -z "$INTELLIJ_ENVIRONMENT_READER" ]]; then
-    if command -v zellij &>/dev/null; then
-        eval "$(zellij setup --generate-auto-start zsh)"
-    fi
+# Zellij (terminal multiplexer) – reuse the newest session that no window is
+# attached to (e.g. one left by closing a window), else start a new one.
+# Every terminal used to start a new session, and they piled up. (Zellij's
+# own ZELLIJ_AUTO_ATTACH can't choose when several sessions are running.)
+if [[ -z "$ZELLIJ" && -z "$INTELLIJ_ENVIRONMENT_READER" ]] && (( $+commands[zellij] )); then
+    _zellij_autostart() {
+        local s clients target
+        local -a lines
+        # Listed oldest first, so the last match is the newest.
+        for s in ${(f)"$(zellij list-sessions -n -s 2>/dev/null)"}; do
+            # Exited sessions answer with an error instead of the header.
+            clients=$(zellij -s "$s" action list-clients 2>/dev/null)
+            [[ $clients == CLIENT_ID* ]] || continue
+            # Only the header line: no window is attached.
+            lines=(${(f)clients})
+            (( $#lines == 1 )) && target=$s
+        done
+        if [[ -n $target ]]; then
+            zellij attach "$target"
+        else
+            zellij
+        fi
+    }
+    _zellij_autostart
 fi
 
-# Zellij tab renaming – keep tab name in sync with current directory
 if [[ -n "$ZELLIJ" ]]; then
-    _zellij_tab_rename() { zellij action rename-tab "$(basename "$PWD")"; }
     autoload -Uz add-zsh-hook
-    add-zsh-hook chpwd _zellij_tab_rename
-    _zellij_tab_rename   # set name on shell start
+
+    # Tab renaming – name the tab after the current folder.
+    # Only the tab's first tiled pane renames it, so panes in different
+    # folders don't fight over the name. A name set by hand (or by a layout)
+    # is left alone: the tab is renamed only while it still has its default
+    # "Tab #N" name or the name this hook last gave it.
+    _zellij_tab_rename() {
+        (( $+commands[jq] )) || return
+        local name=${PWD:t}
+        [[ $PWD == $HOME ]] && name="~"
+
+        local row tab_id owner cur last
+        row=$(zellij action list-panes -t -j 2>/dev/null | jq -r --argjson me "${ZELLIJ_PANE_ID:--1}" '
+            map(select(.is_plugin | not)) as $t
+            | ($t[] | select(.id == $me)) as $self
+            | ([$t[] | select(.tab_id == $self.tab_id and (.is_floating | not)) | .id] | min) as $owner
+            | "\($self.tab_id)\t\($owner == $me)\t\($self.tab_name)"' 2>/dev/null) || return
+        IFS=$'\t' read -r tab_id owner cur <<<"$row"
+        [[ -n $tab_id && $owner == true ]] || return
+
+        local dir="${TMPDIR:-/tmp}/zellij-tabnames-$UID/$ZELLIJ_SESSION_NAME"
+        [[ -r $dir/$tab_id ]] && last=$(<$dir/$tab_id)
+        [[ $cur == "Tab #"<-> || ( -n $last && $cur == $last ) ]] || return
+        [[ $cur == $name ]] && return
+
+        zellij action rename-tab-by-id "$tab_id" "$name" &&
+            mkdir -p "$dir" && print -r -- "$name" >"$dir/$tab_id"
+    }
+    _zellij_tab_rename_bg() { _zellij_tab_rename &! }
+    add-zsh-hook chpwd _zellij_tab_rename_bg
+    _zellij_tab_rename_bg   # set name on shell start
+
+    # Git branch for the zjstatus bar (pipe_git in zellij's config.kdl).
+    # Sent at every prompt, so the bar follows whichever pane you last used.
+    _zellij_git_branch() {
+        local branch out=""
+        branch=$(git symbolic-ref --short -q HEAD 2>/dev/null ||
+                 git rev-parse --short HEAD 2>/dev/null)
+        [[ -n $branch ]] && out="  $branch "
+        # Sent only to zjstatus: a broadcast also reaches autolock, which logs
+        # a warning each time. (--plugin starts zjstatus if a session has
+        # none, but every layout here includes it.)
+        zellij pipe --plugin zjstatus "zjstatus::pipe::pipe_git::$out" </dev/null &>/dev/null
+    }
+    _zellij_git_branch_bg() { _zellij_git_branch &! }
+    add-zsh-hook precmd _zellij_git_branch_bg
 fi
 
 # Yazi – shell wrapper that changes CWD on exit

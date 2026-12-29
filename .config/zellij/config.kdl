@@ -20,7 +20,63 @@ plugins {
     }
 
     // zjstatus: customisable bottom status bar (tabs + mode + session + git + time)
-    zjstatus location="file:~/.config/zellij/plugins/zjstatus.wasm"
+    // Its settings live here so every layout gets the same bar.
+    zjstatus location="file:~/.config/zellij/plugins/zjstatus.wasm" {
+                format_left   "{mode} #[fg=#ffb86c,bold]{session} "
+                format_center "{tabs}"
+                format_right  "{notifications}{swap_layout}{pipe_git}{datetime}"
+                format_space  "#[bg=#282a36]"
+
+                border_enabled "false"
+
+                hide_frame_for_single_pane "true"
+
+                // Mode indicators — Dracula palette
+                // Locked (nvim owns the pane) gets a distinct lavender pill so
+                // it's obvious at a glance that zellij keybinds are suspended.
+                mode_normal      "#[bg=#282a36,fg=#6272a4] NORMAL "
+                mode_locked      "#[bg=#bd93f9,fg=#282a36] LOCK "
+                mode_pane        "#[bg=#ffb86c,fg=#282a36] PANE "
+                mode_tab         "#[bg=#50fa7b,fg=#282a36] TAB "
+                mode_resize      "#[bg=#ff5555,fg=#282a36] RESIZE "
+                mode_move        "#[bg=#ff79c6,fg=#282a36] MOVE "
+                mode_scroll      "#[bg=#8be9fd,fg=#282a36] SCROLL "
+                mode_session     "#[bg=#bd93f9,fg=#282a36] SESSION "
+                mode_tmux        "#[bg=#ffb86c,fg=#282a36] TMUX "
+                mode_search      "#[bg=#8be9fd,fg=#282a36] SEARCH "
+                mode_entersearch "#[bg=#8be9fd,fg=#282a36] SEARCH "
+                mode_renametab   "#[bg=#50fa7b,fg=#282a36] RENAME "
+                mode_renamepane  "#[bg=#ffb86c,fg=#282a36] RENAME "
+                mode_prompt      "#[bg=#282a36,fg=#6272a4] NORMAL "
+
+                // Tabs — ribbon navigation: pill-shaped tabs with powerline arrows
+                tab_normal            "#[bg=#44475a,fg=#282a36]#[bg=#44475a,fg=#6272a4] {name} #[bg=#282a36,fg=#44475a]"
+                tab_active            "#[bg=#50fa7b,fg=#282a36]#[bg=#50fa7b,fg=#282a36,bold] {name} #[bg=#282a36,fg=#50fa7b]"
+                tab_normal_fullscreen "#[bg=#44475a,fg=#282a36]#[bg=#44475a,fg=#6272a4] {name} 󰊛 #[bg=#282a36,fg=#44475a]"
+                tab_active_fullscreen "#[bg=#50fa7b,fg=#282a36]#[bg=#50fa7b,fg=#282a36,bold] {name} 󰊛 #[bg=#282a36,fg=#50fa7b]"
+                tab_normal_sync       "#[bg=#44475a,fg=#282a36]#[bg=#44475a,fg=#6272a4] {name}  #[bg=#282a36,fg=#44475a]"
+                tab_active_sync       "#[bg=#50fa7b,fg=#282a36]#[bg=#50fa7b,fg=#282a36,bold] {name}  #[bg=#282a36,fg=#50fa7b]"
+
+                // Git branch of the shell that last showed a prompt, sent by
+                // the zsh precmd hook in config.d/06-tools.zsh. (A command
+                // widget would run in the session's start folder instead.)
+                pipe_git_format "#[fg=#6272a4]{output}"
+
+                // Active swap layout (cycle with Alt [ / Alt ])
+                swap_layout_format        "#[fg=#6272a4] {name} "
+                swap_layout_hide_if_empty "true"
+
+                // Zellij notifications (e.g. `zellij pipe zjstatus::notify::done`)
+                notification_format_unread           "#[fg=#ffb86c,blink]  {message} "
+                notification_format_no_notifications ""
+                notification_show_interval           "10"
+
+                // Time
+                datetime        "#[fg=#6272a4]  {format} "
+                datetime_format "%H:%M"
+                // zjstatus uses UTC unless told otherwise
+                datetime_timezone "America/Los_Angeles"
+    }
 
     // ZSM: zoxide session manager
     zsm location="file:~/.config/zellij/plugins/zsm.wasm" {
@@ -31,12 +87,13 @@ plugins {
     // Autolock: automatically switch between Normal/Locked based on running process
     autolock location="file:~/.config/zellij/plugins/zellij-autolock.wasm" {
         is_enabled true
-        triggers "nvim|vim|git|fzf|zoxide|atuin"
-        // Increased from 0.3s: the first keypress (e.g. Ctrl+g) triggers the
-        // timer but subsequent keypresses don't extend it, so this window must
-        // be wide enough to complete a two-key zellij sequence after unlocking.
-        reaction_seconds "1.0"
-        print_to_log true
+        // Allowlist: lock only for these programs (0.3's default would lock
+        // for everything except shells). Matched against the executable name
+        // and the full command line.
+        lock_regex "^(nvim|vim|git|fzf|zoxide|atuin)$"
+        // Since 0.3 a mode set by hand (e.g. Ctrl g) sticks until the command
+        // or the focused pane changes, so the old reaction_seconds "1.0"
+        // workaround for the re-lock race is gone (0.3 removed the option).
     }
 
     // zellij-forgot: floating keybind cheatsheet (Ctrl o → ?)
@@ -66,31 +123,6 @@ keybinds clear-defaults=true {
         bind "Alt z" {
             MessagePlugin "autolock" {payload "disable";};
             SwitchToMode "Normal";
-        }
-        // Direct actions from locked/neovim pane via Alt keys — these bypass
-        // the Normal mode step entirely, avoiding the autolock re-lock race.
-        // Alt keys are safe here: they don't collide with neovim's standard
-        // terminal bindings and are intercepted before reaching the pane.
-        bind "Alt n" { NewPane; }
-        bind "Alt f" { ToggleFloatingPanes; }
-        bind "Alt h" { MoveFocusOrTab "Left"; }
-        bind "Alt j" { MoveFocus "Down"; }
-        bind "Alt k" { MoveFocus "Up"; }
-        bind "Alt l" { MoveFocusOrTab "Right"; }
-        bind "Alt left" { MoveFocusOrTab "Left"; }
-        bind "Alt right" { MoveFocusOrTab "Right"; }
-        bind "Alt down" { MoveFocus "Down"; }
-        bind "Alt up" { MoveFocus "Up"; }
-        bind "Alt i" { MoveTab "left"; }
-        bind "Alt o" { MoveTab "right"; }
-        bind "Alt [" { PreviousSwapLayout; }
-        bind "Alt ]" { NextSwapLayout; }
-    }
-    normal {
-        // Intercept Enter to trigger autolock assessment
-        bind "Enter" {
-            WriteChars "\u{000D}";
-            MessagePlugin "autolock" {};
         }
     }
     pane {
@@ -238,44 +270,50 @@ keybinds clear-defaults=true {
             SwitchToMode "normal"
         }
     }
-    // Autolock: enable from any mode
+    // Shared by every mode, locked included, so these work straight from a
+    // locked (nvim) pane without the Normal-mode step and its autolock
+    // re-lock race. Alt keys don't collide with nvim's usual bindings.
     shared {
+        // Autolock: enable from any mode
         bind "Alt Shift z" {
             MessagePlugin "autolock" {payload "enable";};
         }
-    }
-    shared_except "locked" {
-        bind "Alt left" { MoveFocusOrTab "left"; }
-        bind "Alt down" { MoveFocus "down"; }
-        bind "Alt up" { MoveFocus "up"; }
-        bind "Alt right" { MoveFocusOrTab "right"; }
-        bind "Alt +" { Resize "Increase"; }
-        bind "Alt -" { Resize "Decrease"; }
-        bind "Alt =" { Resize "Increase"; }
-        bind "Alt [" { PreviousSwapLayout; }
-        bind "Alt ]" { NextSwapLayout; }
+        bind "Alt n" { NewPane; }
         bind "Alt f" { ToggleFloatingPanes; }
-        bind "Ctrl g" { SwitchToMode "locked"; }
         bind "Alt h" { MoveFocusOrTab "left"; }
-        bind "Alt i" { MoveTab "left"; }
         bind "Alt j" { MoveFocus "down"; }
         bind "Alt k" { MoveFocus "up"; }
         bind "Alt l" { MoveFocusOrTab "right"; }
-        bind "Alt n" { NewPane; }
+        bind "Alt left" { MoveFocusOrTab "left"; }
+        bind "Alt right" { MoveFocusOrTab "right"; }
+        bind "Alt down" { MoveFocus "down"; }
+        bind "Alt up" { MoveFocus "up"; }
+        bind "Alt i" { MoveTab "left"; }
         bind "Alt o" { MoveTab "right"; }
+        bind "Alt [" { PreviousSwapLayout; }
+        bind "Alt ]" { NextSwapLayout; }
+        // lazygit in a floating pane, in the focused pane's folder
+        bind "Alt g" {
+            Run "lazygit" {
+                floating true
+                close_on_exit true
+            }
+        }
+    }
+    shared_except "locked" {
+        bind "Alt +" { Resize "Increase"; }
+        bind "Alt -" { Resize "Decrease"; }
+        bind "Alt =" { Resize "Increase"; }
+        bind "Ctrl g" { SwitchToMode "locked"; }
         bind "Alt p" { TogglePaneInGroup; }
         bind "Alt Shift p" { ToggleGroupMarking; }
-        bind "Ctrl q" { Quit; }
+        // Detach rather than quit, so a stray Ctrl q doesn't close every pane
+        bind "Ctrl q" { Detach; }
         // Autolock: disable and lock
         bind "Alt z" {
             MessagePlugin "autolock" {payload "disable";};
             SwitchToMode "Locked";
         }
-        // Vim-style pane navigation
-        bind "Ctrl h" { MoveFocusOrTab "Left"; }
-        bind "Ctrl l" { MoveFocusOrTab "Right"; }
-        bind "Ctrl j" { MoveFocus "Down"; }
-        bind "Ctrl k" { MoveFocus "Up"; }
     }
     shared_except "locked" "session" {
         bind "Ctrl y" {
@@ -374,3 +412,25 @@ keybinds clear-defaults=true {
 
 theme "dracula"
 default_layout "default"
+
+// Copy selections to the macOS clipboard as soon as they're made
+copy_command "pbcopy"
+copy_on_select true
+
+// Ctrl s e opens the scrollback here
+scrollback_editor "nvim"
+scroll_buffer_size 50000
+
+// Resurrected sessions come back with each pane's visible text
+session_serialization true
+serialize_pane_viewport true
+
+// Closing the terminal window keeps the session running
+on_force_close "detach"
+
+// Ghostty supports it; lets zellij tell e.g. Ctrl h and Backspace apart
+support_kitty_keyboard_protocol true
+
+// No release notes or tips popup when a session starts
+show_release_notes false
+show_startup_tips false
