@@ -746,6 +746,7 @@ if ! $DRY_RUN; then
     zplug "plugins/eza",   from:oh-my-zsh
     zplug "dracula/zsh", as:theme
     zplug "MichaelAquilina/zsh-you-should-use"
+    zplug "tranzystorekk/zellij-zsh"
 
     if ! zplug check; then
       zplug install
@@ -755,7 +756,7 @@ if ! $DRY_RUN; then
   '
   diag_ok "zplug plugins installed"
 else
-  echo "  [dry-run] zplug install (6 plugins)"
+  echo "  [dry-run] zplug install (7 plugins)"
 fi
 
 echo "Zsh plugin setup complete."
