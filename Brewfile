@@ -70,6 +70,7 @@ brew "procs"
 brew "rcm"
 brew "stow"                         # links this repo into ~ (see justfile)
 brew "gitleaks"                     # blocks commits that contain secrets
+brew "tree-sitter-cli"              # builds Neovim treesitter parsers (`:checkhealth lazyvim`)
 brew "rm-improved"
 brew "sevenzip"
 brew "switchaudio-osx"
