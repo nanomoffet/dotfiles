@@ -1,5 +1,7 @@
 theme = TokyoNight
-font-family = FiraCode Nerd Font Mono
+# Plain Fira Code: Ghostty has Nerd Font icons built in, full width (the
+# "Nerd Font Mono" variant squeezed them into one cell).
+font-family = Fira Code
 macos-icon = retro
 macos-icon-frame = chrome
 
@@ -16,3 +18,10 @@ quick-terminal-position = top
 quick-terminal-size = 45%
 quick-terminal-autohide = true
 quick-terminal-animation-duration = 0.15
+
+# Zellij owns panes, tabs and sessions, so closing a window never loses work
+# (on_force_close "detach"): no "are you sure" prompt.
+confirm-close-surface = false
+mouse-hide-while-typing = true
+window-padding-x = 8
+window-padding-y = 8

@@ -11,11 +11,8 @@ tap "anthropics/tap"
 tap "ankitpokhrel/jira-cli"
 tap "atlassian/acli"
 tap "felixkratz/formulae"
-tap "heroku/brew"
 tap "isacikgoz/taps"
-tap "koekeishiya/formulae"
 tap "miniscruff/envexample", "https://github.com/miniscruff/envexample"
-tap "ms-jpq/sad"
 tap "nikitabobko/tap"
 tap "osx-cross/arm"
 tap "osx-cross/avr"
@@ -27,6 +24,7 @@ tap "qmk/qmk"
 brew "bash"
 brew "zsh"
 brew "libpq"
+brew "python@3.14"                  # base of ~/.claude/skills/theology-sources/.venv (mise has its own Python)
 brew "tesseract"
 
 # ---------------------------------------------------------------------------
@@ -70,7 +68,6 @@ brew "gradle"
 brew "lua"
 brew "mise"
 brew "rust"
-brew "delve"
 brew "openjdk@21"
 
 # ---------------------------------------------------------------------------
@@ -112,7 +109,6 @@ brew "openapi-generator"
 # ---------------------------------------------------------------------------
 brew "antidote"                     # plugin list: .config/zsh/plugins.txt
 brew "zsh-autosuggestions"
-brew "zsh-history-substring-search"
 brew "zsh-syntax-highlighting"
 
 # ---------------------------------------------------------------------------
@@ -127,7 +123,6 @@ brew "felixkratz/formulae/svim"     # SketchyVim: Vim keys in text fields
 # ---------------------------------------------------------------------------
 brew "ankitpokhrel/jira-cli/jira-cli"
 brew "atlassian/acli/acli"
-brew "heroku/brew/heroku"
 brew "isacikgoz/taps/tldr"
 
 # ---------------------------------------------------------------------------
@@ -148,6 +143,7 @@ cask "alfred"
 cask "homerow"
 cask "mitmproxy"
 cask "firefox"
+cask "font-fira-code"                # Ghostty font (it adds Nerd Font icons itself)
 cask "font-fira-code-nerd-font"
 cask "font-fira-mono-nerd-font"
 cask "font-monaspace"

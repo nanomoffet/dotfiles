@@ -2,6 +2,9 @@
 
 # Vi mode
 bindkey -v
+# Wait 10 ms (not the default 400) for the rest of an Escape sequence, so
+# leaving insert mode is instant.
+KEYTIMEOUT=1
 
 # Up/Down search history for what's already typed (zsh-history-substring-
 # search). Atuin keeps Ctrl-R and leaves the arrows alone.

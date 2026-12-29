@@ -11,8 +11,9 @@
 [delta]
 	navigate = true        # n / N jump between files
 	line-numbers = true
-	side-by-side = true
 	syntax-theme = tokyonight_night
+[feature]
+	manyFiles = true       # newer index format + untracked cache: faster status in big repos
 [merge]
 	conflictstyle = zdiff3 # like diff3, without the lines both sides share
 [diff]

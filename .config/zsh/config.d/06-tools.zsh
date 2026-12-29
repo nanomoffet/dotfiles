@@ -1,20 +1,30 @@
 # ─── Tool Initialisation ─────────────────────────────────────────────────────
 
-# Shell integration
-[[ -f ~/.shell-integration.sh ]] && source ~/.shell-integration.sh
-
-# Homebrew
-eval "$(/opt/homebrew/bin/brew shellenv)"
-
 # Mise (polyglot runtime manager) — first, because most tools below
 # (zoxide, starship, fzf, gh, nvim, …) are installed by mise
+# (Not cached: its output embeds the current PATH.)
 eval "$(mise activate zsh)"
 
+# Cached init scripts: `tool init zsh` output is saved in ~/.cache/zsh-init
+# and regenerated when the tool's binary changes (an upgrade or a move).
+# Saves ~55 ms a shell. After changing a tool's init flags: rm -r ~/.cache/zsh-init
+_cached_init() {
+    local name=$1; shift
+    local bin=${commands[$1]:A} cache=~/.cache/zsh-init/$name.zsh first
+    [[ -n $bin ]] || return
+    [[ -s $cache ]] && read -r first <$cache
+    if [[ $first != "# $bin" || $bin -nt $cache ]]; then
+        mkdir -p ${cache:h}
+        { print -r -- "# $bin"; "$@" } >|$cache
+    fi
+    source $cache
+}
+
 # Zoxide (smart cd)
-eval "$(zoxide init zsh)"
+_cached_init zoxide zoxide init zsh
 
 # Starship prompt
-eval "$(starship init zsh)"
+_cached_init starship starship init zsh
 
 # fzf key bindings: Ctrl-T files, Alt-C directories (Ctrl-R is atuin's, below)
 # fd instead of find: faster, skips .git and whatever .gitignore lists, but
@@ -28,10 +38,10 @@ export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always --icons {}
 # `**<Tab>` completion (e.g. vim **<Tab>) uses fd too
 _fzf_compgen_path() { fd --hidden --follow --exclude .git . "$1"; }
 _fzf_compgen_dir()  { fd --type d --hidden --follow --exclude .git . "$1"; }
-command -v fzf &>/dev/null && source <(fzf --zsh)
+_cached_init fzf fzf --zsh
 
 # Atuin (searchable shell history; Ctrl-R, up arrow left alone)
-eval "$(atuin init zsh --disable-up-arrow)"
+_cached_init atuin atuin init zsh --disable-up-arrow
 
 # Zellij (terminal multiplexer) – reuse the newest session that no window is
 # attached to (e.g. one left by closing a window), else start a new one.
@@ -116,4 +126,28 @@ function y() {
 	IFS= read -r -d '' cwd < "$tmp"
 	[ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd"
 	rm -f -- "$tmp"
+}
+
+# Completions first: generating them runs the real bws, before the wrapper
+# below takes the name.
+_cached_init bws-completions bws completions zsh
+
+# Bitwarden Secrets Manager CLI. The access token lives in the macOS Keychain
+# (never in a file or exported into every shell) and is handed to bws only
+# for the command being run. Store or replace it, in a normal shell:
+#   security add-generic-password -U -a "$USER" -s bws-access-token -w
+# (it asks for the token, so it never lands in shell history)
+bws() {
+    local token=${BWS_ACCESS_TOKEN:-$(security find-generic-password -a "$USER" -s bws-access-token -w 2>/dev/null)}
+    if [[ -n $token ]]; then
+        BWS_ACCESS_TOKEN=$token command bws "$@"
+        return
+    fi
+    # No token: --help, --version and the like still work; anything else
+    # fails in bws, so say where the token goes.
+    command bws "$@" && return
+    local rc=$?
+    print -u2 'bws: no access token in the Keychain. Add it with:'
+    print -u2 '  security add-generic-password -U -a "$USER" -s bws-access-token -w'
+    return $rc
 }

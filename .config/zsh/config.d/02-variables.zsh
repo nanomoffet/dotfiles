@@ -7,6 +7,10 @@ export VISUAL='nvim'
 # Go
 export GOPATH="$HOME/go"
 
+# Homebrew first: sets HOMEBREW_PREFIX and puts brew's bin on PATH for the
+# files after this one. (mise, in 06, then puts its tools ahead of brew's.)
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
 # PATH
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="/opt/homebrew/opt/libpq/bin:$PATH"

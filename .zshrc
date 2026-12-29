@@ -8,7 +8,15 @@
 #   05-completions.zsh - Completion settings, fzf, docker
 #   06-tools.zsh       - Startup eval scripts (zoxide, brew, starship, etc.)
 #   07-keybindings.zsh - Key bindings
+#   99-late.zsh        - Widget-wrapping plugins (autosuggestions, highlighting)
 # ──────────────────────────────────────────────────────────────────────────────
+
+# An FPATH inherited from a parent process (e.g. a Zellij server started
+# before a zsh upgrade) can point at a removed zsh version and break
+# compinit, add-zsh-hook and friends. Drop missing folders, make sure zsh's
+# own functions are there.
+typeset -U fpath
+fpath=(${^fpath}(N-/) /opt/homebrew/share/zsh/{site-functions,functions}(N-/))
 
 ZSHCONF_DIR="${HOME}/.config/zsh/config.d"
 

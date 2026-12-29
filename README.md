@@ -23,7 +23,7 @@ What it does, in order:
 6. **Configs:** links `.zshrc`, `.zshenv`, `.scripts` and each `.config/*` folder into `~` with GNU Stow (see [Editing configs](#editing-configs-stow)), and sets the wallpaper.
 7. **Zellij plugins:** zsm, zellij-autolock, zjstatus, zellij-forgot and zellij-tab-config.
 8. **Runtimes:** `mise install` for Node, Python, Go, Java and CLI tools; `uv tool install` for Python CLIs; `numi-cli`.
-9. **GitHub:** `gh auth login`. `GITHUB_TOKEN` is never written to disk; `.zshenv` reads it from gh's keychain login in each new shell.
+9. **GitHub:** `gh auth login`. No `GITHUB_TOKEN` is exported or written to disk: mise asks `gh auth token` when it needs one (`github.credential_command` in `.config/mise/config.toml`).
 10. **Login items and app settings:**
     - Login items for the menu bar apps.
     - CleanShot X shortcuts.
@@ -50,7 +50,7 @@ What it does, in order:
 | `Brewfile` | Homebrew formulas, casks, Mac App Store apps and Go tools |
 | `setup.sh` | Bootstrap script (see above) |
 | `.zshrc`, `.config/zsh/config.d/*.zsh` | Shell config, split into numbered files: core, variables, plugins, aliases, completions, tools, keybindings |
-| `.zshenv` | Exports `GITHUB_TOKEN` from `gh auth token` (holds no secret) |
+| `.zshenv` | Kept empty: it runs for every zsh, scripts included |
 | `.config/aerospace` | Tiling window manager bindings and workspaces |
 | `.config/sketchybar` | Lua status bar config, plus C helpers for the CPU and network widgets |
 | `.config/borders` | Coloured border around the focused window |
@@ -207,8 +207,7 @@ Where things come from:
 | colima | Container runtime (Docker Desktop is not used) | `colima start`; `docker context ls` shows colima |
 | lazydocker | Docker TUI | `lazydocker` |
 | kubernetes-cli, k9s | Kubernetes CLI and TUI | `kubectl get pods`, `k9s` |
-| awscli, localstack | AWS CLI; local AWS emulator | `aws s3 ls`, `localstack start` |
-| heroku | Heroku CLI | `heroku logs --tail` |
+| awscli | AWS CLI | `aws s3 ls` |
 | postgresql@18, libpq | Postgres server and client libs | `brew services start postgresql@18`, `psql` |
 | harlequin (uv) | SQL IDE in the terminal (Postgres, MySQL, SQLite, DuckDB) | `harlequin -a postgres "postgresql://…"` |
 
@@ -226,6 +225,7 @@ Where things come from:
 |---|---|---|
 | jira-cli, acli | Jira and Atlassian from the terminal | `jira issue list` |
 | bitwarden (mise) | Bitwarden password manager CLI | `bw get item name` |
+| bitwarden-secrets-manager (mise) | Bitwarden Secrets Manager CLI (`bws`); token in the Keychain, see `bws()` in `06-tools.zsh` | `bws secret list` |
 | just | Project command runner | `just <recipe>` (justfile) |
 | numi-cli | Natural-language calculator (Alfred `n`) | `numi-cli "20% off $80"` |
 | Claude Code, ant | AI coding assistant and Claude Platform CLI | `claude`, `ant` |

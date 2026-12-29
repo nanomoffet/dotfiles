@@ -97,10 +97,12 @@ outer.right = 20
 ctrl-alt-a = 'layout h_accordion'
 ctrl-alt-d = 'layout tiles horizontal vertical'
 
-alt-h = 'focus left'
-alt-j = 'focus down'
-alt-k = 'focus up'
-alt-l = 'focus right'
+# Focus is on Ctrl+Cmd, not Alt: AeroSpace's keys are global, so Alt+hjkl
+# here would take them from Zellij (its pane focus, usable from inside nvim).
+ctrl-cmd-h = 'focus left'
+ctrl-cmd-j = 'focus down'
+ctrl-cmd-k = 'focus up'
+ctrl-cmd-l = 'focus right'
 
 alt-shift-h = 'move left'
 alt-shift-j = 'move down'
@@ -135,7 +137,7 @@ alt-shift-7 = 'exec-and-forget aerospace move-node-to-workspace --focus-follows-
 
 alt-x = 'workspace-back-and-forth'
 alt-shift-space = 'layout floating tiling'
-alt-f = 'fullscreen --no-outer-gaps'
+ctrl-cmd-f = 'fullscreen --no-outer-gaps' # not alt-f: Zellij's floating panes
 alt-shift-f = 'macos-native-fullscreen'
 
 ctrl-alt-cmd-r = 'reload-config'

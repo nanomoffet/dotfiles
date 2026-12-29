@@ -8,7 +8,18 @@ zstyle ':completion:*' list-colors 'di=1;36' 'ln=35' 'so=32' 'pi=33' 'ex=31' 'bd
 fpath=($HOME/.docker/completions $fpath)
 
 # Init completions (must be after fpath modifications)
-autoload -Uz compinit && compinit
+# Full check (compaudit + dump rebuild) at most once a day; otherwise reuse
+# the dump. After installing a tool whose completions don't show: rm ~/.zcompdump
+autoload -Uz compinit
+() {
+    setopt local_options extended_glob   # for the (…mh-24) qualifier
+    local -a fresh=(~/.zcompdump(N.mh-24))
+    if (( $#fresh )); then
+        compinit -C   # dump is under 24 h old: trust it
+    else
+        compinit      # full check, rewrites the dump
+    fi
+}
 
 # fzf-tab (fuzzy Tab completion; must load after compinit)
 [[ -f /opt/homebrew/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh ]] && source /opt/homebrew/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh

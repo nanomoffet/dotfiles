@@ -220,7 +220,7 @@ run_cmd defaults write -g NSWindowShouldDragOnGesture -bool true
 # --- Gatekeeper ---
 
 # Disable Gatekeeper quarantine "are you sure?" dialog for downloaded apps
-run_cmd defaults write com.apple.LaunchServices LSQuarantine -bool false
+run_cmd defaults delete com.apple.LaunchServices LSQuarantine 2>/dev/null || true  # keep the "downloaded from the internet" check on
 
 # --- Keyboard Shortcuts (Symbolic Hot Keys) ---
 # Disable built-in shortcuts that other apps take over.
@@ -846,15 +846,15 @@ else
     echo "  GitHub CLI is already authenticated."
   fi
 
-  # GITHUB_TOKEN: never written to disk. The ~/.zshenv copied above reads it
-  # from gh's keychain login in every new shell (`gh auth token`).
+  # GitHub token: never written to disk or exported. mise runs `gh auth token`
+  # when it needs one (github.credential_command in .config/mise/config.toml).
   if $DRY_RUN || gh auth status &>/dev/null; then
     if $DRY_RUN || [ -n "$(gh auth token 2>/dev/null)" ]; then
-      echo "  GITHUB_TOKEN will come from gh's keychain login in new shells."
-      diag_ok "GITHUB_TOKEN (read from gh keychain by ~/.zshenv)"
+      echo "  mise will read a GitHub token from gh's keychain login when it needs one."
+      diag_ok "GitHub token for mise (gh auth token)"
     else
       echo "  Could not read a token from gh — check 'gh auth status'."
-      diag_fail "GITHUB_TOKEN (gh auth token failed)"
+      diag_fail "GitHub token for mise (gh auth token failed)"
     fi
   fi
 fi

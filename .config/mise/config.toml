@@ -5,6 +5,7 @@ awscli = "latest"
 bat = "latest"
 bat-extras = "latest"
 bitwarden = "latest"
+bitwarden-secrets-manager = "latest"  # `bws`: Bitwarden Secrets Manager CLI
 changie = "latest"
 duf = "latest"
 dust = "latest"
@@ -18,7 +19,6 @@ hyperfine = "latest"
 jq = "latest"
 lazydocker = "latest"
 lazygit = "latest"
-localstack = "latest"
 neovim = "0.12"
 node = "24"
 python = "3.14"
@@ -32,3 +32,6 @@ zoxide = "latest"
 
 [settings]
 experimental = true
+# GitHub token for API rate limits, fetched from gh's keychain login only
+# when mise needs it (no GITHUB_TOKEN exported into every shell).
+github.credential_command = "gh auth token"

@@ -1,6 +1,7 @@
 # Zsh plugins, loaded by antidote (see config.d/03-plugins.zsh).
 # One repo per line; `path:` loads a subfolder. Order matters:
-# syntax highlighting goes last.
+# zsh-autosuggestions and zsh-syntax-highlighting are not here: they wrap
+# widgets, so they load last (config.d/99-late.zsh), after fzf-tab, fzf and atuin.
 
 # Oh My Zsh without its framework: use-omz sets up what the library and
 # plugins expect, and the library keeps case-insensitive completion,
@@ -20,4 +21,3 @@ ohmyzsh/ohmyzsh path:plugins/golang
 zsh-users/zsh-history-substring-search
 MichaelAquilina/zsh-you-should-use
 tranzystorekk/zellij-zsh
-zsh-users/zsh-syntax-highlighting

@@ -8,10 +8,4 @@ source /opt/homebrew/opt/antidote/share/antidote/antidote.zsh
 mkdir -p ~/.cache/antidote
 antidote load ~/.config/zsh/plugins.txt ~/.cache/antidote/plugins.zsh
 
-# Autosuggestions (installed via Homebrew)
-# HOMEBREW_PREFIX may not be set yet if brew shellenv hasn't been evaluated,
-# so resolve it explicitly here.
-_brew_prefix="${HOMEBREW_PREFIX:-$(/opt/homebrew/bin/brew --prefix 2>/dev/null)}"
-[[ -f "$_brew_prefix/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] && \
-  source "$_brew_prefix/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
-unset _brew_prefix
+# zsh-autosuggestions and zsh-syntax-highlighting load last, in 99-late.zsh.

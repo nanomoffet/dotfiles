@@ -29,7 +29,10 @@ plugins {
 
                 border_enabled "false"
 
-                hide_frame_for_single_pane "true"
+                // "true" toggled pane frames on when a 2nd pane opened, shifting
+                // every pane's text by a cell (the "screen shake"). Frames are
+                // off everywhere instead (pane_frames false, below).
+                hide_frame_for_single_pane "false"
 
                 // Mode indicators — Tokyo Night palette (matches Ghostty and nvim)
                 // Locked (nvim owns the pane) gets a distinct lavender pill so
@@ -422,6 +425,9 @@ keybinds clear-defaults=true {
 
 // Tokyo Night, like Ghostty, nvim and Starship
 theme "tokyo-night"
+// No pane frames: panes are split by a thin line, and opening or closing a
+// pane never shifts the others' text. Ctrl-p z still toggles frames.
+pane_frames false
 default_layout "default"
 
 // Copy selections to the macOS clipboard as soon as they're made
