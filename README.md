@@ -11,16 +11,16 @@ cd ~/dotfiles
 ./setup.sh             # interactive; add --yes to accept every default
 ```
 
-`setup.sh` can be run again safely. It skips anything already in place, and before replacing a config that differs it saves the old one as `<name>.backup`. It ends with a summary of what succeeded, what it skipped, and what you still need to do by hand.
+`setup.sh` can be run again safely. It skips anything already in place, and before linking a config over an existing one it moves the old one to `~/.local/state/dotfiles-backup/<date>/`. It ends with a summary of what succeeded, what it skipped, and what you still need to do by hand.
 
 What it does, in order:
 
 1. **macOS settings:** keyboard repeat, trackpad, Dock, Finder, menu bar auto-hide, sleep timers, and turning off built-in shortcuts that other apps take over (⌘Space, Notification Center, and the screenshot shortcuts ⇧⌘3/4/5).
 2. **Security:** turns on the firewall and offers to turn on FileVault.
 3. **Homebrew:** installs everything in [`Brewfile`](Brewfile).
-4. **Shell:** Oh My Zsh, Homebrew zsh as the default shell, zplug plugins.
+4. **Shell:** Oh My Zsh, Homebrew zsh as the default shell, zsh plugins via antidote (listed in `.config/zsh/plugins.txt`).
 5. **Git and SSH:** an SSH key if missing, git identity, delta as the pager.
-6. **Configs:** copies `.zshrc`, `.zshenv`, `.config/*`, `.scripts` and the wallpaper into place.
+6. **Configs:** links `.zshrc`, `.zshenv`, `.scripts` and each `.config/*` folder into `~` with GNU Stow (see [Editing configs](#editing-configs-stow)), and sets the wallpaper.
 7. **Zellij plugins:** zsm, zellij-autolock, zjstatus, zellij-forgot and zellij-tab-config.
 8. **Runtimes:** `mise install` for Node, Python, Go, Java and CLI tools; `uv tool install` for Python CLIs; `numi-cli`.
 9. **GitHub:** `gh auth login`. `GITHUB_TOKEN` is never written to disk; `.zshenv` reads it from gh's keychain login in each new shell.
@@ -29,10 +29,15 @@ What it does, in order:
     - CleanShot X shortcuts.
     - Proxyman's proxy setting.
     - Alfred hotkeys and the Numi workflow.
+    - Leader Key's config folder; SketchyVim's background service.
+    - Neovim plugins at the versions in `lazy-lock.json`.
+    - The gitleaks pre-commit hook for this repo.
 11. **Services:** SketchyBar, borders and AeroSpace.
 
 **Manual steps afterwards:**
-- Grant Accessibility permission to AeroSpace, SketchyBar, borders, Karabiner-Elements, Homerow, Alfred and CleanShot X.
+- Grant Accessibility permission to AeroSpace, SketchyBar, borders, Karabiner-Elements, Homerow, Alfred, CleanShot X and `svim` (SketchyVim: add `/opt/homebrew/Cellar/svim/<version>/bin/svim` with the + button, then `brew services restart svim`; repeat after svim upgrades).
+- Leader Key: open its settings, click **Shortcut** and press Hyper+Space (Caps Lock+Space). It ignores shortcuts set from scripts.
+- iStat Menus: allow notifications and set their style to **Persistent** (System Settings → Notifications → iStat Menus), or its alerts won't show.
 - Install the [Setapp](#setapp-apps) apps from Setapp.
 - Sign in to the App Store (needed for `mas`), Tailscale and Alfred's Powerpack.
 - If Alfred hadn't been opened yet when `setup.sh` ran, open it once and run `setup.sh` again to apply its hotkeys.
@@ -50,16 +55,21 @@ What it does, in order:
 | `.config/sketchybar` | Lua status bar config, plus C helpers for the CPU and network widgets |
 | `.config/borders` | Coloured border around the focused window |
 | `.config/karabiner` | Hyper key and app hotkeys |
-| `.config/ghostty`, `.config/wezterm` | Terminal emulators |
+| `.config/ghostty` | Terminal |
 | `.config/zellij` | Terminal multiplexer layouts and plugins |
+| `.config/leader-key` | Leader Key sequences (Hyper+Space, then keys) |
+| `.config/svim` | SketchyVim: vimrc, apps it skips, SketchyBar mode script |
 | `.config/nvim` | LazyVim config and plugin lockfile |
 | `.config/mise` | Global tool and runtime versions |
 | `.config/starship.toml` | Prompt |
 | `.config/yazi`, `.config/btop`, `.config/gh`, `.config/gh-dash` | File manager, system monitor, GitHub CLI and its dashboard |
 | `alfred/workflows/numi` | Alfred workflow: `n <expression>` calculates with numi-cli |
 | `.scripts` | Helper scripts: PR approve/close |
+| `justfile` | Dotfiles chores: `just check`, `just adopt <app>`, `just link`, `just nvim-restore` |
+| `.stow-local-ignore` | Repo files Stow doesn't link into `~` |
+| `.githooks/pre-commit` | gitleaks secret scan before every commit |
 
-**Kept out of the repo (see `.gitignore`):** gh's `hosts.yml`, Atlassian (acli) and 1Password config, mail config, Karabiner's automatic backups, built SketchyBar binaries, and anything containing tokens or work account details.
+**Kept out of the repo (see `.gitignore`):** gh's `hosts.yml`, Atlassian (acli) and 1Password config, mail config, Karabiner's automatic backups, built SketchyBar binaries, npm's update-check cache, and anything containing tokens or work account details.
 
 ## Keyboard shortcuts
 
@@ -111,9 +121,8 @@ Where things come from:
 | Tool | Purpose | Usage |
 |---|---|---|
 | Ghostty | Main terminal (GPU, native UI) | Hyper+T or ⌥⌘Enter |
-| WezTerm (nightly) | Second terminal, Lua-configurable | `.config/wezterm` |
 | zellij | Multiplexer; auto-starts in every shell | `zellij`; plugins: zsm (sessions by zoxide dir), zjstatus, autolock, forgot (keybind cheatsheet) |
-| zsh + Oh My Zsh + zplug | Shell and plugins | Plugins in `config.d/03-plugins.zsh` |
+| zsh + Oh My Zsh + antidote | Shell and plugin manager | Add a plugin: one line in `.config/zsh/plugins.txt`, open a new shell |
 | zsh-autosuggestions / -syntax-highlighting / -history-substring-search | Fish-style typing help | Automatic |
 | starship | Prompt | `.config/starship.toml` |
 | atuin | Searchable, synced shell history | Ctrl-R; `atuin stats` |
@@ -160,6 +169,7 @@ Where things come from:
 |---|---|---|
 | gh, gh-dash | GitHub CLI; PR/issue dashboard | `gh pr create`, `gh dash` |
 | lazygit | Git TUI | `lazygit` |
+| gitleaks | Secret scanner; this repo's pre-commit hook | Runs on `git commit`; `gitleaks git -v .` scans history |
 | git-delta | Diff pager (set as git's pager) | Automatic |
 | git-lfs | Large file storage | `git lfs track "*.psd"` |
 | gitbatch | Update many repos at once | `gitbatch` in a parent dir |
@@ -194,7 +204,7 @@ Where things come from:
 | Tool | Purpose | Usage |
 |---|---|---|
 | docker, docker-compose, docker-credential-helper | Container CLI | `docker compose up` |
-| colima / Docker Desktop | Container runtime (pick one) | `colima start` |
+| colima | Container runtime (Docker Desktop is not used) | `colima start`; `docker context ls` shows colima |
 | lazydocker | Docker TUI | `lazydocker` |
 | kubernetes-cli, k9s | Kubernetes CLI and TUI | `kubectl get pods`, `k9s` |
 | awscli, localstack | AWS CLI; local AWS emulator | `aws s3 ls`, `localstack start` |
@@ -229,6 +239,9 @@ Where things come from:
 | Karabiner-Elements | Hyper key, app hotkeys | Install from karabiner-elements.pqrs.org |
 | Alfred 6 (+ Powerpack) | Launcher, clipboard history, workflows | ⌥Space; workflows: Numi, Logos |
 | Homerow | Click anything by typing labels | Set its shortcut in Homerow settings |
+| Leader Key | Launch apps, folders, screenshots and reloads by key sequence | Hyper+Space, then e.g. `a s` Slack, `o p` ~/projects, `s a` capture area, `r r` reload AeroSpace and SketchyBar; `?` shows the cheatsheet |
+| SketchyVim (`svim`) | Vim keys in every macOS text field | Esc → normal mode (SketchyBar shows `[N]`); skipped in Ghostty, Terminal, Alfred, Leader Key and Homerow |
+| Vimium (Firefox add-on) | Keyboard browsing | `f` follows a link, `?` for help |
 | QMK, QMK Toolbox, arm-gcc, avr-gcc | Build and flash keyboard firmware | `qmk compile`, `qmk flash` |
 | SF Symbols | Apple icon browser (SketchyBar icons) | — |
 
@@ -243,7 +256,7 @@ Install these from Setapp; they aren't in the Brewfile. `setup.sh` applies their
 |---|---|---|
 | CleanShot X | Screenshots, recording, OCR, scrolling capture | Shortcuts match the native ones (see above); starts at login |
 | Bartender | Hides and arranges menu bar icons | Most icons hidden; new items go to the hidden section |
-| iStat Menus | System stats and alerts | Weather icon only (SketchyBar shows the rest); temperature alert |
+| iStat Menus | System stats and alerts | Weather icon only (SketchyBar shows the rest); alerts: temperature > 95 °F, memory pressure > 80 %, < 20 GB free on Macintosh HD, low battery |
 | Lungo | Keep the Mac awake | The **only** keep-awake tool; starts at login, on for 8 h |
 | Numi | Notepad calculator | Alfred uses `numi-cli` instead of the app |
 | Permute | Media converter | Presets: "Slack / Teams (small MP4)", "GIF (10 fps, small)" |
@@ -253,10 +266,35 @@ Install these from Setapp; they aren't in the Brewfile. `setup.sh` applies their
 
 ## Other apps (installed manually)
 
-Claude, Figma, Firefox, Google Chrome, Microsoft Edge, Slack, Microsoft Teams, Zoom, Postman, Docker Desktop, Scrivener, Logos and Bible Study, Moonlight, Razer Synapse, Steam, CurseForge and Minecraft. Firefox, Postman and Docker Desktop come from the Brewfile; the rest are installed from their own sites or the App Store.
+Claude, Figma, Firefox, Google Chrome, Microsoft Edge, Slack, Microsoft Teams, Zoom, Postman, Scrivener, Logos and Bible Study, Moonlight, Razer Synapse, Steam, CurseForge and Minecraft. Firefox, Postman and Leader Key come from the Brewfile; the rest are installed from their own sites or the App Store.
 
 ## Conventions
 
 - **Secrets never go in this repo.** Tokens come from keychains (`gh auth token`) or are entered at setup time.
 - **One tool per job:** mise for versions, uv for Python CLIs, Lungo for keep-awake, CleanShot for screenshots, Alfred for launching.
-- **Editing configs:** edit the live file in `~/.config`, copy it back into this repo, review `git diff`, and commit.
+- **Editing configs:** see below.
+
+## Editing configs (Stow)
+
+`~/.config/<app>`, `~/.zshrc`, `~/.zshenv` and `~/.scripts` are symlinks into this repo, made by GNU Stow. **Edit them in place**: the change is already in the repo, so review `git diff` and commit.
+
+Each app folder is linked as a **whole folder** (`~/.config/nvim → ~/dotfiles/.config/nvim`), never file by file. That is what keeps Neovim working:
+
+- **Adding a plugin:** create `lua/plugins/<name>.lua` from Neovim as usual; the file is created in the repo.
+- **Updating plugins:** `:Lazy update` rewrites `lazy-lock.json` in the repo. Commit it with a message like "nvim: update plugins". `:Lazy restore` (or `just nvim-restore`) goes back to the committed versions on any machine. LazyVim extras (`:LazyExtras`) are saved in `lazyvim.json` the same way.
+- Plugin code itself lives in `~/.local/share/nvim` and is never in the repo.
+
+The old Stow setup broke because the app folder already existed when it was linked, so Stow linked each file separately: new plugin files then landed only in `~/.config/nvim`, and links pointed at `~/.dotfiles`, which no longer exists. `setup.sh` now moves existing folders aside before linking, and `just check` reports any missing or broken links.
+
+Common tasks:
+
+| Task | Command |
+|---|---|
+| Track a new app's config | `just adopt <app>` (moves `~/.config/<app>` here and links it back), then `git add` |
+| A config disappeared, or a pull added one | `just link` |
+| Check links, broken links and secrets | `just check` |
+| Stop tracking an app | `rm ~/.config/<app>` (the link), `git mv .config/<app>` out of the repo, copy it back to `~/.config` |
+
+Apps that rewrite their own config (btop, Karabiner, Leader Key) will show up in `git diff` after you change a setting in their UI; commit or `git restore` as you like.
+
+**Secrets:** `.githooks/pre-commit` runs gitleaks on every commit and refuses the commit if it finds a token or key. If it's a false positive, add the fingerprint it prints to `.gitleaksignore`.

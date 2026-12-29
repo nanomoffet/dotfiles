@@ -1,0 +1,10 @@
+# Zsh plugins, loaded by antidote (see config.d/03-plugins.zsh).
+# One repo per line; `path:` loads a subfolder. Order matters:
+# syntax highlighting goes last.
+zsh-users/zsh-history-substring-search
+ohmyzsh/ohmyzsh path:plugins/git
+ohmyzsh/ohmyzsh path:plugins/eza
+dracula/zsh
+MichaelAquilina/zsh-you-should-use
+tranzystorekk/zellij-zsh
+zsh-users/zsh-syntax-highlighting

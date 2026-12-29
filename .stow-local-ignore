@@ -1,0 +1,17 @@
+# Repo files Stow must NOT link into ~. This file replaces Stow's built-in
+# ignore list, so the usual VCS entries are repeated here. Patterns are Perl
+# regexes; with a leading / they match a path from the repo root, otherwise
+# a file or folder name anywhere.
+\.git
+\.gitignore
+\.DS_Store
+^/\.githooks
+^/\.gitleaksignore
+^/\.stow-local-ignore
+^/README\.md
+^/setup\.sh
+^/Brewfile.*
+^/justfile
+^/alfred
+^/wallpaper\.jpg
+^/\.oh-my-zsh-custom

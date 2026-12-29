@@ -14,26 +14,11 @@ plugins=(
     vi-mode
 )
 
-# Zplug
-export ZPLUG_HOME=/opt/homebrew/opt/zplug
-source "$ZPLUG_HOME/init.zsh"
-
-zplug "zsh-users/zsh-history-substring-search"
-zplug "zsh-users/zsh-syntax-highlighting"
-zplug "plugins/git",   from:oh-my-zsh
-zplug "plugins/eza",   from:oh-my-zsh
-zplug "dracula/zsh", as:theme
-zplug "MichaelAquilina/zsh-you-should-use"
-zplug "tranzystorekk/zellij-zsh"
-
-if ! zplug check --verbose; then
-    printf "Install? [y/N]: "
-    if read -q; then
-        echo; zplug install
-    fi
-fi
-
-zplug load
+# Antidote — plugins listed in ~/.config/zsh/plugins.txt. The generated
+# load script lives in ~/.cache so nothing is written into the dotfiles repo.
+source /opt/homebrew/opt/antidote/share/antidote/antidote.zsh
+mkdir -p ~/.cache/antidote
+antidote load ~/.config/zsh/plugins.txt ~/.cache/antidote/plugins.zsh
 
 # Autosuggestions (installed via Homebrew)
 # HOMEBREW_PREFIX may not be set yet if brew shellenv hasn't been evaluated,

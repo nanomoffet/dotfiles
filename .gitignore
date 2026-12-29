@@ -9,3 +9,4 @@
 .config/sketchybar/helpers/**/bin/
 .env
 *.local
+.config/configstore/

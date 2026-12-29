@@ -68,7 +68,8 @@ brew "pngquant"
 brew "poppler"
 brew "procs"
 brew "rcm"
-brew "stow"
+brew "stow"                         # links this repo into ~ (see justfile)
+brew "gitleaks"                     # blocks commits that contain secrets
 brew "rm-improved"
 brew "sevenzip"
 brew "switchaudio-osx"
@@ -119,10 +120,10 @@ brew "postgresql@18"
 # Docker & Kubernetes
 # ---------------------------------------------------------------------------
 brew "colima"
-brew "docker", link: false
+brew "docker"                       # CLI; the engine runs in colima
 brew "docker-compose"
 brew "docker-credential-helper"
-brew "kubernetes-cli", link: false
+brew "kubernetes-cli"
 
 # ---------------------------------------------------------------------------
 # API & Code Generation
@@ -132,7 +133,7 @@ brew "openapi-generator"
 # ---------------------------------------------------------------------------
 # Zsh Plugins
 # ---------------------------------------------------------------------------
-brew "zplug"
+brew "antidote"                     # plugin list: .config/zsh/plugins.txt
 brew "zsh-autosuggestions"
 brew "zsh-history-substring-search"
 brew "zsh-syntax-highlighting"
@@ -142,6 +143,7 @@ brew "zsh-syntax-highlighting"
 # ---------------------------------------------------------------------------
 brew "felixkratz/formulae/borders"
 brew "felixkratz/formulae/sketchybar"
+brew "felixkratz/formulae/svim"     # SketchyVim: Vim keys in text fields
 
 # ---------------------------------------------------------------------------
 # Third-party CLIs
@@ -168,7 +170,6 @@ cask "nikitabobko/tap/aerospace"
 cask "alfred"
 cask "homerow"
 cask "mitmproxy"
-cask "docker-desktop"
 cask "firefox"
 cask "font-fira-code-nerd-font"
 cask "font-fira-mono-nerd-font"
@@ -179,7 +180,7 @@ cask "postman"
 cask "qmk-toolbox"
 cask "sf-symbols"
 cask "ghostty"
-cask "wezterm@nightly"
+cask "leader-key"                   # Hyper+Space launcher, config in .config/leader-key
 
 # ---------------------------------------------------------------------------
 # Mac App Store (needs `mas` and an App Store sign-in)

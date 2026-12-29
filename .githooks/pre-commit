@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuse any commit whose staged changes contain a secret (token, key, password).
+# Enabled by setup.sh with: git config core.hooksPath .githooks
+# A false positive can be allowed by adding its fingerprint to .gitleaksignore.
+PATH="/opt/homebrew/bin:$PATH"
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed (brew install gitleaks); not committing." >&2
+  exit 1
+fi
+exec gitleaks git --pre-commit --staged --redact --no-banner .

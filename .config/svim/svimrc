@@ -1,0 +1,4 @@
+" SketchyVim — Vim keys in macOS text fields (see README: Terminal workflow).
+" Fields start in insert mode; Esc goes to normal mode, and a second Esc
+" reaches the app (closing a dialog, etc.).
+nnoremap Y y$

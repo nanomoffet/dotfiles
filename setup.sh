@@ -497,84 +497,64 @@ else
 fi
 
 ###############################################################################
-# Copy config files from repo to $HOME                                        #
+# Link config files from repo into $HOME (GNU Stow)                           #
 ###############################################################################
+# Every app folder becomes ONE symlink to its folder in the repo
+# (~/.config/nvim → ~/dotfiles/.config/nvim), so whatever an app writes there,
+# such as a new Neovim plugin file or an updated lazy-lock.json, lands in the
+# repo. Real files or folders already in the way are moved to
+# ~/.local/state/dotfiles-backup/<date>/. Local-only files the repo
+# git-ignores (gh's hosts.yml login file) are copied into the repo folder
+# first so they keep working. Add a new app's config later with
+# `just adopt <name>` (see justfile). .stow-local-ignore lists the repo files
+# that are not linked (README, setup.sh, Brewfile, …).
 
 echo ""
-echo "Copying config files from repo to home directory..."
+echo "Linking config files into home directory (stow)..."
 
-# Helper: copy a file or directory from the repo into the target location,
-# backing up any existing target that differs from the source.
+# ~/.config must be a real folder; if it were missing, Stow would link all of
+# ~/.config into the repo and every app's files would end up there.
+mkdir -p "$HOME/.config"
+
+DOTFILES_REAL="$(cd "$DOTFILES_DIR" && pwd -P)"
+STOW_BACKUP="$HOME/.local/state/dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+STOW_EMPTY="$(mktemp -d)"; mkdir -p "$STOW_EMPTY/.config"
+STOW_TARGETS="$(stow -n -v -d "$DOTFILES_DIR" -t "$STOW_EMPTY" . 2>&1 | sed -n 's/^LINK: \([^ ]*\) =>.*/\1/p')"
+rm -rf "$STOW_EMPTY"
+
+while IFS= read -r t; do
+  [ -n "$t" ] || continue
+  dest="$HOME/$t"; src="$DOTFILES_DIR/$t"
+  [ "$(readlink -f "$dest" 2>/dev/null)" = "$DOTFILES_REAL/$t" ] && continue  # already linked
+  [ -e "$dest" ] || [ -L "$dest" ] || continue                                 # nothing in the way
+  if $DRY_RUN; then echo "  [dry-run] back up $dest → $STOW_BACKUP/$t"; continue; fi
+  if [ -d "$dest" ] && [ ! -L "$dest" ]; then
+    (cd "$dest" && find . -type f ! -name .DS_Store) | while IFS= read -r f; do
+      f="${f#./}"
+      if [ ! -e "$src/$f" ] && git -C "$DOTFILES_DIR" check-ignore -q "$t/$f"; then
+        mkdir -p "$(dirname "$src/$f")" && cp -p "$dest/$f" "$src/$f" && echo "  Kept local file $t/$f"
+      fi
+    done
+  fi
+  mkdir -p "$(dirname "$STOW_BACKUP/$t")"
+  mv "$dest" "$STOW_BACKUP/$t" && echo "  Backed up $dest → $STOW_BACKUP/$t"
+done <<< "$STOW_TARGETS"
+
+if run_cmd stow --restow -d "$DOTFILES_DIR" -t "$HOME" .; then
+  diag_ok "Dotfiles linked with stow ($(echo "$STOW_TARGETS" | grep -c .) links)"
+else
+  diag_fail "stow failed — run: cd $DOTFILES_DIR && stow -v ."
+fi
+
+# Helper: copy a file or folder into place (used where a symlink won't do).
 copy_item() {
   local src="$1" dest="$2"
-  if $DRY_RUN; then
-    echo "  [dry-run] copy $src → $dest"
-    return
-  fi
-  # Remove stale symlinks left over from a previous setup
-  if [ -L "$dest" ]; then
-    echo "  Removing old symlink $dest"
-    rm -f "$dest"
-  fi
-  # If destination already exists and is identical, skip
-  if [ -e "$dest" ]; then
-    if diff -rq "$src" "$dest" >/dev/null 2>&1; then
-      return # already up to date
-    fi
-    # Clear out any backup left by a previous run first: if ${dest}.backup
-    # already exists as a directory, `mv` nests $dest inside it instead of
-    # replacing it, which then leaves $dest in place for the cp -R below to
-    # nest a second copy inside itself rather than cleanly replacing it.
-    rm -rf "${dest}.backup"
-    echo "  Backing up existing $dest → ${dest}.backup"
-    mv "$dest" "${dest}.backup"
-  fi
+  if $DRY_RUN; then echo "  [dry-run] copy $src → $dest"; return; fi
+  [ -e "$dest" ] && diff -rq "$src" "$dest" >/dev/null 2>&1 && return
   mkdir -p "$(dirname "$dest")"
-  if [ -d "$src" ]; then
-    cp -R "$src" "$dest"
-  else
-    cp "$src" "$dest"
-  fi
+  rm -rf "$dest"; cp -R "$src" "$dest"
   echo "  Copied $src → $dest"
 }
-
-# --- Root-level dotfiles → $HOME ---
-
-copy_item "$DOTFILES_DIR/.zshrc" "$HOME/.zshrc"
-# .zshenv reads GITHUB_TOKEN from gh's keychain login; it holds no secret.
-copy_item "$DOTFILES_DIR/.zshenv" "$HOME/.zshenv"
-
-# --- .config directories → $HOME/.config ---
-
-CONFIG_DIRS=(
-  aerospace
-  borders
-  btop
-  configstore
-  gh
-  gh-dash
-  ghostty
-  karabiner
-  mise
-  nvim
-  sketchybar
-  wezterm
-  yazi
-  zellij
-  zsh
-)
-
-for dir in "${CONFIG_DIRS[@]}"; do
-  if [ -d "$DOTFILES_DIR/.config/$dir" ]; then
-    copy_item "$DOTFILES_DIR/.config/$dir" "$HOME/.config/$dir"
-  fi
-done
-
-# --- .config single files ---
-
-if [ -f "$DOTFILES_DIR/.config/starship.toml" ]; then
-  copy_item "$DOTFILES_DIR/.config/starship.toml" "$HOME/.config/starship.toml"
-fi
 
 # --- Oh My Zsh custom content ---
 
@@ -586,11 +566,6 @@ if [ -d "$DOTFILES_DIR/.oh-my-zsh-custom" ]; then
   done
 fi
 
-# --- Scripts ---
-
-if [ -d "$DOTFILES_DIR/.scripts" ]; then
-  copy_item "$DOTFILES_DIR/.scripts" "$HOME/.scripts"
-fi
 
 # --- Wallpaper ---
 
@@ -601,8 +576,7 @@ if [ -f "$DOTFILES_DIR/wallpaper.jpg" ]; then
   echo "  Desktop wallpaper set."
 fi
 
-diag_ok "Config files copied"
-echo "Config files copied."
+echo "Config files linked."
 
 ###############################################################################
 # Zellij Plugins                                                              #
@@ -707,56 +681,22 @@ else
 fi
 
 ###############################################################################
-# Zplug                                                                       #
+# Zsh plugins (antidote) — the list lives in ~/.config/zsh/plugins.txt        #
 ###############################################################################
 
 echo ""
-echo "Setting up zplug..."
+echo "Installing zsh plugins (antidote)..."
 
-export ZPLUG_HOME="$(brew --prefix)/opt/zplug"
+ANTIDOTE="$(brew --prefix)/opt/antidote/share/antidote/antidote.zsh"
+[ -f "$ANTIDOTE" ] || run_cmd brew install antidote || echo "Warning: brew install antidote failed."
 
-if [ ! -d "$ZPLUG_HOME" ]; then
-  echo "  zplug not found at $ZPLUG_HOME."
-  echo "  It should have been installed via the Brewfile. Attempting brew install..."
-  run_cmd brew install zplug || echo "Warning: brew install zplug failed."
-fi
-
-if [ ! -f "$ZPLUG_HOME/init.zsh" ]; then
-  echo "ERROR: zplug init.zsh not found — cannot continue zplug setup."
-  diag_fail "zplug init.zsh not found"
+if $DRY_RUN; then
+  echo "  [dry-run] antidote bundle < ~/.config/zsh/plugins.txt"
+elif [ -f "$ANTIDOTE" ] && zsh -c "source '$ANTIDOTE' && mkdir -p ~/.cache/antidote && antidote bundle < ~/.config/zsh/plugins.txt > ~/.cache/antidote/plugins.zsh"; then
+  echo "  Plugins cloned; the shell loads them from ~/.cache/antidote/plugins.zsh."
+  diag_ok "Zsh plugins (antidote)"
 else
-  diag_ok "zplug"
-  echo "  zplug is installed at $ZPLUG_HOME."
-fi
-
-###############################################################################
-# Initialise .zshrc — install zplug plugins non-interactively                 #
-###############################################################################
-
-echo "Installing zplug plugins..."
-
-if ! $DRY_RUN; then
-  zsh -c '
-    export ZPLUG_HOME="$(brew --prefix)/opt/zplug"
-    source "$ZPLUG_HOME/init.zsh"
-
-    zplug "zsh-users/zsh-history-substring-search"
-    zplug "zsh-users/zsh-syntax-highlighting"
-    zplug "plugins/git",   from:oh-my-zsh
-    zplug "plugins/eza",   from:oh-my-zsh
-    zplug "dracula/zsh", as:theme
-    zplug "MichaelAquilina/zsh-you-should-use"
-    zplug "tranzystorekk/zellij-zsh"
-
-    if ! zplug check; then
-      zplug install
-    fi
-
-    echo "  zplug plugins are installed."
-  '
-  diag_ok "zplug plugins installed"
-else
-  echo "  [dry-run] zplug install (7 plugins)"
+  diag_fail "antidote could not install the zsh plugins"
 fi
 
 echo "Zsh plugin setup complete."
@@ -1074,6 +1014,27 @@ else
   diag_manual "Open Alfred once, then re-run setup.sh to apply its hotkeys and the Numi workflow"
 fi
 
+# Leader Key: read its config from the dotfiles (~/.config/leader-key).
+# The Hyper+Space shortcut must be recorded once in its settings (see README).
+run_cmd defaults write com.brnbw.Leader-Key configDir -string "$HOME/.config/leader-key"
+run_cmd defaults write com.brnbw.Leader-Key SUEnableAutomaticChecks -bool true
+diag_manual "Leader Key: Settings → Shortcut → press Hyper+Space; tick Launch at login"
+
+# SketchyVim: Vim keys in text fields (config in ~/.config/svim)
+if command -v svim &>/dev/null; then
+  run_cmd brew services start felixkratz/formulae/svim
+  diag_manual "Grant Accessibility to $(readlink -f "$(command -v svim)" 2>/dev/null || echo svim), then: brew services restart svim"
+fi
+
+# Neovim: install plugins at the versions pinned in lazy-lock.json
+if command -v nvim &>/dev/null; then
+  if run_cmd nvim --headless "+Lazy! restore" +qa; then diag_ok "Neovim plugins (lazy-lock.json)"; else diag_fail "nvim Lazy restore"; fi
+fi
+
+# Dotfiles repo: refuse commits that contain secrets (gitleaks pre-commit hook)
+run_cmd git -C "$DOTFILES_DIR" config core.hooksPath .githooks
+command -v gitleaks &>/dev/null && diag_ok "gitleaks pre-commit hook" || diag_fail "gitleaks missing (brew install gitleaks)"
+
 # Accessibility reminders
 echo ""
 echo "  ╔══════════════════════════════════════════════════════════════╗"
@@ -1083,8 +1044,9 @@ echo "  ║  Enable access for:                                        ║"
 echo "  ║    • AeroSpace                                             ║"
 echo "  ║    • sketchybar                                            ║"
 echo "  ║    • borders (JankyBorders)                                ║"
+echo "  ║    • svim (SketchyVim)                                     ║"
 echo "  ╚══════════════════════════════════════════════════════════════╝"
-diag_manual "Grant Accessibility permissions for AeroSpace, sketchybar, borders"
+diag_manual "Grant Accessibility permissions for AeroSpace, sketchybar, borders, svim"
 
 ###############################################################################
 # SketchyBar — build helpers & install SbarLua                                #

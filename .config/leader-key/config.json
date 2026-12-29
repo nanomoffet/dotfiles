@@ -1,0 +1,52 @@
+{
+  "type": "group",
+  "actions": [
+    { "key": "t", "type": "application", "value": "/Applications/Ghostty.app" },
+    { "key": "f", "type": "application", "value": "/Applications/Firefox.app" },
+    {
+      "key": "a", "type": "group", "label": "Apps",
+      "actions": [
+        { "key": "b", "type": "application", "value": "/Applications/Bible Study.app" },
+        { "key": "c", "type": "application", "value": "/Applications/Google Chrome.app" },
+        { "key": "g", "type": "application", "value": "/Applications/Figma.app" },
+        { "key": "k", "type": "application", "value": "/Applications/Claude.app" },
+        { "key": "l", "type": "application", "value": "/Applications/Logos.app" },
+        { "key": "m", "type": "application", "value": "/Applications/Microsoft Teams.app" },
+        { "key": "n", "type": "application", "value": "/Applications/Setapp/Nitro PDF Pro.app" },
+        { "key": "p", "type": "application", "value": "/Applications/Postman.app" },
+        { "key": "s", "type": "application", "value": "/Applications/Slack.app" },
+        { "key": "w", "type": "application", "value": "/Applications/Scrivener.app" },
+        { "key": "z", "type": "application", "value": "/Applications/zoom.us.app" }
+      ]
+    },
+    {
+      "key": "o", "type": "group", "label": "Open folder",
+      "actions": [
+        { "key": "d", "type": "folder", "value": "~/dotfiles" },
+        { "key": "l", "type": "folder", "value": "~/Downloads" },
+        { "key": "p", "type": "folder", "value": "~/projects" },
+        { "key": "s", "type": "folder", "value": "~/Screenshots" }
+      ]
+    },
+    {
+      "key": "s", "type": "group", "label": "Screenshot (CleanShot)",
+      "actions": [
+        { "key": "a", "type": "url", "value": "cleanshot://capture-area" },
+        { "key": "f", "type": "url", "value": "cleanshot://capture-fullscreen" },
+        { "key": "w", "type": "url", "value": "cleanshot://capture-window" },
+        { "key": "t", "type": "url", "value": "cleanshot://capture-text" },
+        { "key": "s", "type": "url", "value": "cleanshot://scrolling-capture" },
+        { "key": "r", "type": "url", "value": "cleanshot://record-screen" },
+        { "key": "h", "type": "url", "value": "cleanshot://open-history" }
+      ]
+    },
+    {
+      "key": "r", "type": "group", "label": "Reload",
+      "actions": [
+        { "key": "a", "type": "command", "value": "/opt/homebrew/bin/aerospace reload-config" },
+        { "key": "b", "type": "command", "value": "/opt/homebrew/bin/sketchybar --reload" },
+        { "key": "r", "type": "command", "value": "/opt/homebrew/bin/aerospace reload-config; /opt/homebrew/bin/sketchybar --reload" }
+      ]
+    }
+  ]
+}
