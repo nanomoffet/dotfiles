@@ -10,9 +10,10 @@ $git_status\
 $nodejs\
 $rust\
 $golang\
+$python\
 $php\
 [](fg:#212736 bg:#1d2230)\
-$time\
+$cmd_duration\
 [ ](fg:#1d2230)\
 \n$character"""
 
@@ -57,8 +58,14 @@ symbol = ""
 style = "bg:#212736"
 format = '[[ $symbol ($version) ](fg:#769ff0 bg:#212736)]($style)'
 
-[time]
-disabled = false
-time_format = "%R"                                      # Hour:Minute Format
+[python]
+symbol = ""
+style = "bg:#212736"
+format = '[[ $symbol ($version) ](fg:#769ff0 bg:#212736)]($style)'
+
+# How long the last command took, when it took 2 s or more. (Replaces the
+# clock: SketchyBar and the Zellij bar both show the time.)
+[cmd_duration]
+min_time = 2000
 style = "bg:#1d2230"
-format = '[[  $time ](fg:#a0a9cb bg:#1d2230)]($style)'
+format = '[[ 󱦟 $duration ](fg:#a0a9cb bg:#1d2230)]($style)'

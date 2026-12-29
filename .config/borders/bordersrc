@@ -1,12 +1,15 @@
 #!/bin/bash
 
+# The only borders config: Homebrew runs borders as a service, which reads
+# this file. (AeroSpace used to start it with its own colors and width,
+# which overrode these; the values below are the ones that were showing.)
 options=(
   style=round
-  width=3.0
+  width=5.0
   hidpi=on
   order=above
-  active_color=0xc0e2e2e3
-  inactive_color=0xc02c2e34
+  active_color=0xffe1e3e4
+  inactive_color=0xff494d64
   background_color=0x302c2e34
 )
 

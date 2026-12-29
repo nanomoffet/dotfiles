@@ -74,7 +74,7 @@ theme:
       showSeparator: true
       compact: false
 pager:
-  diff: ""
+  diff: delta
 confirmQuit: false
 showAuthorIcons: true
 smartFilteringAtLaunch: true

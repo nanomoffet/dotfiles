@@ -3,7 +3,7 @@
 # Files are sourced in alphabetical order (use numeric prefixes to control order):
 #   01-core.zsh        - Shell options, history, oh-my-zsh init
 #   02-variables.zsh   - Environment variables, PATH
-#   03-plugins.zsh     - Plugin managers (oh-my-zsh, zplug)
+#   03-plugins.zsh     - Plugins via antidote (incl. Oh My Zsh lib + plugins)
 #   04-aliases.zsh     - Shell aliases
 #   05-completions.zsh - Completion settings, fzf, docker
 #   06-tools.zsh       - Startup eval scripts (zoxide, brew, starship, etc.)
@@ -17,4 +17,3 @@ if [[ -d "$ZSHCONF_DIR" ]]; then
         source "${conf}"
     done
 fi
-autoload -U compinit; compinit

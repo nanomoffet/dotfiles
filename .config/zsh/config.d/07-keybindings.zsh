@@ -2,3 +2,12 @@
 
 # Vi mode
 bindkey -v
+
+# Up/Down search history for what's already typed (zsh-history-substring-
+# search). Atuin keeps Ctrl-R and leaves the arrows alone.
+bindkey '^[[A' history-substring-search-up
+bindkey '^[[B' history-substring-search-down
+bindkey '^[OA' history-substring-search-up
+bindkey '^[OB' history-substring-search-down
+bindkey -M vicmd 'k' history-substring-search-up
+bindkey -M vicmd 'j' history-substring-search-down

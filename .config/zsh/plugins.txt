@@ -1,10 +1,23 @@
 # Zsh plugins, loaded by antidote (see config.d/03-plugins.zsh).
 # One repo per line; `path:` loads a subfolder. Order matters:
 # syntax highlighting goes last.
-zsh-users/zsh-history-substring-search
+
+# Oh My Zsh without its framework: use-omz sets up what the library and
+# plugins expect, and the library keeps case-insensitive completion,
+# terminal titles, history options and the like. compinit runs once, in
+# 05-completions.zsh. (fasd and z: zoxide; vi-mode: bindkey -v; mise:
+# `mise activate` in 06-tools.zsh.)
+getantidote/use-omz
+ohmyzsh/ohmyzsh path:lib
 ohmyzsh/ohmyzsh path:plugins/git
 ohmyzsh/ohmyzsh path:plugins/eza
-dracula/zsh
+ohmyzsh/ohmyzsh path:plugins/docker
+ohmyzsh/ohmyzsh path:plugins/colorize
+ohmyzsh/ohmyzsh path:plugins/colored-man-pages
+ohmyzsh/ohmyzsh path:plugins/gh
+ohmyzsh/ohmyzsh path:plugins/golang
+
+zsh-users/zsh-history-substring-search
 MichaelAquilina/zsh-you-should-use
 tranzystorekk/zellij-zsh
 zsh-users/zsh-syntax-highlighting

@@ -9,6 +9,7 @@ alias python='python3'
 alias pip='pip3'
 
 # Modern CLI replacements
+eza_params=(--group-directories-first --icons=auto)
 alias cat='bat --theme ansi'
 alias top='btop'
 alias ls='eza $eza_params'
@@ -35,6 +36,5 @@ alias dc='mise run debugchoose'
 alias xz="exec zsh"
 
 # Scripts
-alias dfs="$HOME/.scripts/dotfiles.sh"
 alias pra="$HOME/.scripts/pull-request-approvals.sh"
 alias prc="$HOME/.scripts/pull-request-close.sh"

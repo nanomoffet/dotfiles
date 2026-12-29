@@ -2,3 +2,7 @@ theme = TokyoNight
 font-family = FiraCode Nerd Font Mono
 macos-icon = retro
 macos-icon-frame = chrome
+
+# Treat Option as Alt explicitly (Zellij Alt keybindings depend on it;
+# left unset it changes with the keyboard layout)
+macos-option-as-alt = true

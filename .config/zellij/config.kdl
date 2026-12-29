@@ -22,57 +22,57 @@ plugins {
     // zjstatus: customisable bottom status bar (tabs + mode + session + git + time)
     // Its settings live here so every layout gets the same bar.
     zjstatus location="file:~/.config/zellij/plugins/zjstatus.wasm" {
-                format_left   "{mode} #[fg=#ffb86c,bold]{session} "
+                format_left   "{mode} #[fg=#ff9e64,bold]{session} "
                 format_center "{tabs}"
                 format_right  "{notifications}{swap_layout}{pipe_git}{datetime}"
-                format_space  "#[bg=#282a36]"
+                format_space  "#[bg=#1a1b26]"
 
                 border_enabled "false"
 
                 hide_frame_for_single_pane "true"
 
-                // Mode indicators — Dracula palette
+                // Mode indicators — Tokyo Night palette (matches Ghostty and nvim)
                 // Locked (nvim owns the pane) gets a distinct lavender pill so
                 // it's obvious at a glance that zellij keybinds are suspended.
-                mode_normal      "#[bg=#282a36,fg=#6272a4] NORMAL "
-                mode_locked      "#[bg=#bd93f9,fg=#282a36] LOCK "
-                mode_pane        "#[bg=#ffb86c,fg=#282a36] PANE "
-                mode_tab         "#[bg=#50fa7b,fg=#282a36] TAB "
-                mode_resize      "#[bg=#ff5555,fg=#282a36] RESIZE "
-                mode_move        "#[bg=#ff79c6,fg=#282a36] MOVE "
-                mode_scroll      "#[bg=#8be9fd,fg=#282a36] SCROLL "
-                mode_session     "#[bg=#bd93f9,fg=#282a36] SESSION "
-                mode_tmux        "#[bg=#ffb86c,fg=#282a36] TMUX "
-                mode_search      "#[bg=#8be9fd,fg=#282a36] SEARCH "
-                mode_entersearch "#[bg=#8be9fd,fg=#282a36] SEARCH "
-                mode_renametab   "#[bg=#50fa7b,fg=#282a36] RENAME "
-                mode_renamepane  "#[bg=#ffb86c,fg=#282a36] RENAME "
-                mode_prompt      "#[bg=#282a36,fg=#6272a4] NORMAL "
+                mode_normal      "#[bg=#1a1b26,fg=#565f89] NORMAL "
+                mode_locked      "#[bg=#bb9af7,fg=#1a1b26] LOCK "
+                mode_pane        "#[bg=#ff9e64,fg=#1a1b26] PANE "
+                mode_tab         "#[bg=#9ece6a,fg=#1a1b26] TAB "
+                mode_resize      "#[bg=#f7768e,fg=#1a1b26] RESIZE "
+                mode_move        "#[bg=#e0af68,fg=#1a1b26] MOVE "
+                mode_scroll      "#[bg=#7dcfff,fg=#1a1b26] SCROLL "
+                mode_session     "#[bg=#bb9af7,fg=#1a1b26] SESSION "
+                mode_tmux        "#[bg=#ff9e64,fg=#1a1b26] TMUX "
+                mode_search      "#[bg=#7dcfff,fg=#1a1b26] SEARCH "
+                mode_entersearch "#[bg=#7dcfff,fg=#1a1b26] SEARCH "
+                mode_renametab   "#[bg=#9ece6a,fg=#1a1b26] RENAME "
+                mode_renamepane  "#[bg=#ff9e64,fg=#1a1b26] RENAME "
+                mode_prompt      "#[bg=#1a1b26,fg=#565f89] NORMAL "
 
                 // Tabs — ribbon navigation: pill-shaped tabs with powerline arrows
-                tab_normal            "#[bg=#44475a,fg=#282a36]#[bg=#44475a,fg=#6272a4] {name} #[bg=#282a36,fg=#44475a]"
-                tab_active            "#[bg=#50fa7b,fg=#282a36]#[bg=#50fa7b,fg=#282a36,bold] {name} #[bg=#282a36,fg=#50fa7b]"
-                tab_normal_fullscreen "#[bg=#44475a,fg=#282a36]#[bg=#44475a,fg=#6272a4] {name} 󰊛 #[bg=#282a36,fg=#44475a]"
-                tab_active_fullscreen "#[bg=#50fa7b,fg=#282a36]#[bg=#50fa7b,fg=#282a36,bold] {name} 󰊛 #[bg=#282a36,fg=#50fa7b]"
-                tab_normal_sync       "#[bg=#44475a,fg=#282a36]#[bg=#44475a,fg=#6272a4] {name}  #[bg=#282a36,fg=#44475a]"
-                tab_active_sync       "#[bg=#50fa7b,fg=#282a36]#[bg=#50fa7b,fg=#282a36,bold] {name}  #[bg=#282a36,fg=#50fa7b]"
+                tab_normal            "#[bg=#292e42,fg=#1a1b26]#[bg=#292e42,fg=#565f89] {name} #[bg=#1a1b26,fg=#292e42]"
+                tab_active            "#[bg=#9ece6a,fg=#1a1b26]#[bg=#9ece6a,fg=#1a1b26,bold] {name} #[bg=#1a1b26,fg=#9ece6a]"
+                tab_normal_fullscreen "#[bg=#292e42,fg=#1a1b26]#[bg=#292e42,fg=#565f89] {name} 󰊛 #[bg=#1a1b26,fg=#292e42]"
+                tab_active_fullscreen "#[bg=#9ece6a,fg=#1a1b26]#[bg=#9ece6a,fg=#1a1b26,bold] {name} 󰊛 #[bg=#1a1b26,fg=#9ece6a]"
+                tab_normal_sync       "#[bg=#292e42,fg=#1a1b26]#[bg=#292e42,fg=#565f89] {name}  #[bg=#1a1b26,fg=#292e42]"
+                tab_active_sync       "#[bg=#9ece6a,fg=#1a1b26]#[bg=#9ece6a,fg=#1a1b26,bold] {name}  #[bg=#1a1b26,fg=#9ece6a]"
 
                 // Git branch of the shell that last showed a prompt, sent by
                 // the zsh precmd hook in config.d/06-tools.zsh. (A command
                 // widget would run in the session's start folder instead.)
-                pipe_git_format "#[fg=#6272a4]{output}"
+                pipe_git_format "#[fg=#565f89]{output}"
 
                 // Active swap layout (cycle with Alt [ / Alt ])
-                swap_layout_format        "#[fg=#6272a4] {name} "
+                swap_layout_format        "#[fg=#565f89] {name} "
                 swap_layout_hide_if_empty "true"
 
                 // Zellij notifications (e.g. `zellij pipe zjstatus::notify::done`)
-                notification_format_unread           "#[fg=#ffb86c,blink]  {message} "
+                notification_format_unread           "#[fg=#ff9e64,blink]  {message} "
                 notification_format_no_notifications ""
                 notification_show_interval           "10"
 
                 // Time
-                datetime        "#[fg=#6272a4]  {format} "
+                datetime        "#[fg=#565f89]  {format} "
                 datetime_format "%H:%M"
                 // zjstatus uses UTC unless told otherwise
                 datetime_timezone "America/Los_Angeles"
@@ -309,6 +309,16 @@ keybinds clear-defaults=true {
         bind "Alt Shift p" { ToggleGroupMarking; }
         // Detach rather than quit, so a stray Ctrl q doesn't close every pane
         bind "Ctrl q" { Detach; }
+        // Pane navigation. AeroSpace takes Alt h/j/k/l for windows, so these
+        // are the only pane keys in shell panes; in nvim (locked) zellij.vim
+        // handles Ctrl h/j/k/l. With the Kitty keyboard protocol Ctrl h no
+        // longer doubles as Backspace.
+        bind "Ctrl h" { MoveFocusOrTab "left"; }
+        bind "Ctrl l" { MoveFocusOrTab "right"; }
+        bind "Ctrl j" { MoveFocus "down"; }
+        bind "Ctrl k" { MoveFocus "up"; }
+        // Ctrl l is taken above, so Alt c sends it to the shell (clear screen)
+        bind "Alt c" { Write 12; }
         // Autolock: disable and lock
         bind "Alt z" {
             MessagePlugin "autolock" {payload "disable";};
@@ -410,7 +420,8 @@ keybinds clear-defaults=true {
 // Settings
 // ---------------------------------------------------------------------------
 
-theme "dracula"
+// Tokyo Night, like Ghostty, nvim and Starship
+theme "tokyo-night"
 default_layout "default"
 
 // Copy selections to the macOS clipboard as soon as they're made
