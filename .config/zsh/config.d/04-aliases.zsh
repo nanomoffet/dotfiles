@@ -10,7 +10,7 @@ alias pip='pip3'
 
 # Modern CLI replacements
 eza_params=(--group-directories-first --icons=auto)
-alias cat='bat --theme ansi'
+alias cat='bat'                        # theme: .config/bat/config
 alias top='btop'
 alias ls='eza $eza_params'
 alias l='eza --git-ignore $eza_params'

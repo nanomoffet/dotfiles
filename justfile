@@ -37,3 +37,8 @@ adopt name:
 # Install Neovim plugins at the versions pinned in lazy-lock.json (new machine / after a pull)
 nvim-restore:
     nvim --headless "+Lazy! restore" +qa
+
+# Time interactive zsh startup outside Zellij (10 runs after 3 warm-ups). Over ~0.5 s, a plugin or tool init got slow:
+# find it with `zsh -i -c 'zmodload zsh/zprof; source ~/.zshrc; zprof' | head -20`
+startup:
+    ZELLIJ_NO_AUTOSTART=1 hyperfine --warmup 3 --runs 10 --shell=none 'zsh -i -c exit'

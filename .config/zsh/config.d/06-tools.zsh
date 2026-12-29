@@ -17,6 +17,17 @@ eval "$(zoxide init zsh)"
 eval "$(starship init zsh)"
 
 # fzf key bindings: Ctrl-T files, Alt-C directories (Ctrl-R is atuin's, below)
+# fd instead of find: faster, skips .git and whatever .gitignore lists, but
+# shows other hidden files. Previews: bat for files, an eza tree for folders.
+export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
+export FZF_DEFAULT_OPTS='--height=50% --layout=reverse --border --info=inline'
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:300 {}' --bind 'ctrl-/:toggle-preview'"
+export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
+export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always --icons {}' --bind 'ctrl-/:toggle-preview'"
+# `**<Tab>` completion (e.g. vim **<Tab>) uses fd too
+_fzf_compgen_path() { fd --hidden --follow --exclude .git . "$1"; }
+_fzf_compgen_dir()  { fd --type d --hidden --follow --exclude .git . "$1"; }
 command -v fzf &>/dev/null && source <(fzf --zsh)
 
 # Atuin (searchable shell history; Ctrl-R, up arrow left alone)
@@ -26,7 +37,7 @@ eval "$(atuin init zsh --disable-up-arrow)"
 # attached to (e.g. one left by closing a window), else start a new one.
 # Every terminal used to start a new session, and they piled up. (Zellij's
 # own ZELLIJ_AUTO_ATTACH can't choose when several sessions are running.)
-if [[ -z "$ZELLIJ" && -z "$INTELLIJ_ENVIRONMENT_READER" ]] && (( $+commands[zellij] )); then
+if [[ -z "$ZELLIJ" && -z "$INTELLIJ_ENVIRONMENT_READER" && -z "$ZELLIJ_NO_AUTOSTART" ]] && (( $+commands[zellij] )); then
     _zellij_autostart() {
         local s clients target
         local -a lines

@@ -6,3 +6,13 @@ macos-icon-frame = chrome
 # Treat Option as Alt explicitly (Zellij Alt keybindings depend on it;
 # left unset it changes with the keyboard layout)
 macos-option-as-alt = true
+
+# Quick terminal: a drop-down from the top of the screen, toggled from any
+# app with Hyper+` (Caps Lock held + backtick; Karabiner makes Caps Lock
+# ⌃⌥⇧⌘). It hides when it loses focus. Ghostty needs Accessibility access
+# for a global hotkey.
+keybind = global:ctrl+alt+shift+super+grave_accent=toggle_quick_terminal
+quick-terminal-position = top
+quick-terminal-size = 45%
+quick-terminal-autohide = true
+quick-terminal-animation-duration = 0.15

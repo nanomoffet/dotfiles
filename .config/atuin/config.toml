@@ -1,0 +1,25 @@
+# Atuin (shell history). Ctrl-R opens the search; see 06-tools.zsh.
+# Full option list: https://docs.atuin.sh/configuration/config/
+
+# Inside a git repo, search that repo's history first. Ctrl-R again
+# cycles: workspace → session → directory → everywhere.
+workspaces = true
+filter_mode = "global"
+
+# A smaller window under the prompt instead of full screen
+style = "compact"
+inline_height = 20
+show_preview = true
+
+# Enter runs the command, Tab puts it on the line to edit first
+enter_accept = true
+
+# Never save commands that look like they hold a secret. Atuin's
+# secrets_filter already catches common token formats (AWS, GitHub, Slack…);
+# these patterns add inline passwords and tokens in env assignments.
+secrets_filter = true
+history_filter = [
+  "(?i)(password|passwd|secret|token|api[_-]?key)=\\S+",
+  "(?i)--(password|token|secret)[= ]\\S+",
+  "^\\s",            # a leading space keeps a command out of history
+]

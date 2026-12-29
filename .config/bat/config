@@ -1,0 +1,5 @@
+# bat config (also read by delta for syntax colors).
+# Tokyo Night, to match Ghostty, Neovim and Zellij. The theme file is in
+# themes/; after changing it run: bat cache --build
+--theme="tokyonight_night"
+--style="numbers,changes,header"

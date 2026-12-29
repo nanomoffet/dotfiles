@@ -675,6 +675,18 @@ fi
 echo "Zsh plugin setup complete."
 
 ###############################################################################
+# bat theme — Tokyo Night lives in ~/.config/bat/themes (delta uses it too)   #
+###############################################################################
+
+if $DRY_RUN; then
+  echo "  [dry-run] bat cache --build"
+elif command -v bat >/dev/null && bat cache --build >/dev/null; then
+  diag_ok "bat theme cache"
+else
+  diag_fail "bat cache --build failed (is bat installed by mise?)"
+fi
+
+###############################################################################
 # Font Verification                                                           #
 ###############################################################################
 

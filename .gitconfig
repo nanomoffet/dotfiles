@@ -1,0 +1,51 @@
+# Git config, linked to ~/.gitconfig by Stow.
+[user]
+	name = nanomoffet
+	email = nanomoffet@gmail.com
+[init]
+	defaultBranch = main
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true        # n / N jump between files
+	line-numbers = true
+	side-by-side = true
+	syntax-theme = tokyonight_night
+[merge]
+	conflictstyle = zdiff3 # like diff3, without the lines both sides share
+[diff]
+	colorMoved = default
+	algorithm = histogram  # cleaner diffs when code moves around
+[push]
+	autoSetupRemote = true # first push of a branch needs no -u
+[fetch]
+	prune = true           # drop remote branches deleted on the server
+	pruneTags = true
+[pull]
+	rebase = true
+[rebase]
+	autoSquash = true      # fixup! commits fold in on rebase -i
+	autoStash = true
+	updateRefs = true      # stacked branches move along with a rebase
+[rerere]
+	enabled = true         # remember conflict resolutions and reuse them
+[branch]
+	sort = -committerdate  # `git branch` lists recent branches first
+[tag]
+	sort = version:refname
+[commit]
+	verbose = true         # show the diff while writing the message
+[help]
+	autocorrect = prompt
+[alias]
+	st = status -sb
+	co = switch
+	cob = switch -c
+	lg = log --graph --pretty=format:'%C(yellow)%h%Creset %s %C(green)(%cr)%Creset %C(blue)%an%Creset%C(auto)%d' --abbrev-commit
+	last = log -1 --stat
+	amend = commit --amend --no-edit
+	undo = reset --soft HEAD~1
+	fixup = commit --fixup
+	recent = branch --sort=-committerdate --format='%(committerdate:relative)%09%(refname:short)'
