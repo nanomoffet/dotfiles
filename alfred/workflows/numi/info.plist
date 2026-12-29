@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>bundleid</key><string>local.numi.alfred</string>
+  <key>name</key><string>Numi</string>
+  <key>description</key><string>Calculate with Numi from Alfred</string>
+  <key>createdby</key><string></string>
+  <key>category</key><string>Tools</string>
+  <key>readme</key><string>Keyword: n. Uses numi-cli at ~/.local/bin/numi-cli; the Numi app does not need to be running.</string>
+  <key>connections</key>
+  <dict>
+    <key>610A4903-8A52-4331-9F38-A6C702D4606E</key>
+    <array>
+      <dict>
+        <key>destinationuid</key><string>78467ED7-A37B-449E-8990-DDD90E7C8F2D</string>
+        <key>modifiers</key><integer>0</integer>
+        <key>modifiersubtext</key><string></string>
+        <key>vitoclose</key><false/>
+      </dict>
+      <dict>
+        <key>destinationuid</key><string>78467ED7-A37B-449E-8990-DDD90E7C8F2D-paste</string>
+        <key>modifiers</key><integer>1048576</integer>
+        <key>modifiersubtext</key><string>Copy and paste into the front app</string>
+        <key>vitoclose</key><false/>
+      </dict>
+    </array>
+  </dict>
+  <key>objects</key>
+  <array>
+    <dict>
+      <key>type</key><string>alfred.workflow.input.scriptfilter</string>
+      <key>uid</key><string>610A4903-8A52-4331-9F38-A6C702D4606E</string>
+      <key>version</key><integer>3</integer>
+      <key>config</key>
+      <dict>
+        <key>keyword</key><string>n</string>
+        <key>title</key><string>Numi</string>
+        <key>subtext</key><string>Calculate with Numi</string>
+        <key>withspace</key><true/>
+        <key>argumenttype</key><integer>0</integer>
+        <key>argumenttrimmode</key><integer>0</integer>
+        <key>argumenttreatemptyqueryasnil</key><false/>
+        <key>alfredfiltersresults</key><false/>
+        <key>alfredfiltersresultsmatchmode</key><integer>0</integer>
+        <key>queuedelaycustom</key><integer>1</integer>
+        <key>queuedelayimmediatelyinitially</key><true/>
+        <key>queuedelaymode</key><integer>0</integer>
+        <key>queuemode</key><integer>2</integer>
+        <key>runningsubtext</key><string>Asking Numi…</string>
+        <key>type</key><integer>8</integer>
+        <key>scriptfile</key><string>numi.zsh</string>
+        <key>script</key><string></string>
+        <key>scriptargtype</key><integer>1</integer>
+        <key>escaping</key><integer>0</integer>
+      </dict>
+    </dict>
+    <dict>
+      <key>type</key><string>alfred.workflow.output.clipboard</string>
+      <key>uid</key><string>78467ED7-A37B-449E-8990-DDD90E7C8F2D</string>
+      <key>version</key><integer>3</integer>
+      <key>config</key>
+      <dict>
+        <key>clipboardtext</key><string>{query}</string>
+        <key>autopaste</key><false/>
+        <key>transient</key><false/>
+      </dict>
+    </dict>
+    <dict>
+      <key>type</key><string>alfred.workflow.output.clipboard</string>
+      <key>uid</key><string>78467ED7-A37B-449E-8990-DDD90E7C8F2D-paste</string>
+      <key>version</key><integer>3</integer>
+      <key>config</key>
+      <dict>
+        <key>clipboardtext</key><string>{query}</string>
+        <key>autopaste</key><true/>
+        <key>transient</key><false/>
+      </dict>
+    </dict>
+  </array>
+  <key>uidata</key>
+  <dict>
+    <key>610A4903-8A52-4331-9F38-A6C702D4606E</key><dict><key>xpos</key><real>50</real><key>ypos</key><real>50</real></dict>
+    <key>78467ED7-A37B-449E-8990-DDD90E7C8F2D</key><dict><key>xpos</key><real>300</real><key>ypos</key><real>20</real></dict>
+    <key>78467ED7-A37B-449E-8990-DDD90E7C8F2D-paste</key><dict><key>xpos</key><real>300</real><key>ypos</key><real>140</real></dict>
+  </dict>
+  <key>webaddress</key><string></string>
+</dict>
+</plist>

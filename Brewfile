@@ -1,7 +1,13 @@
 # ---------------------------------------------------------------------------
+# Most everyday CLI tools (bat, fd, eza, fzf, gh, jq, lazygit, neovim, ripgrep,
+# starship, yazi, zoxide, uv, node, python, go, ...) are installed by mise from
+# .config/mise/config.toml, not from here. Setapp apps are listed in README.md.
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
 # Taps
 # ---------------------------------------------------------------------------
-tap "1password/tap"
+tap "anthropics/tap"
 tap "ankitpokhrel/jira-cli"
 tap "atlassian/acli"
 tap "felixkratz/formulae"
@@ -54,6 +60,7 @@ brew "gping"
 brew "grc"
 brew "imagemagick"
 brew "neofetch"
+brew "nerdfetch"
 brew "nowplaying-cli"
 brew "parallel"
 brew "pngpaste"
@@ -61,6 +68,7 @@ brew "pngquant"
 brew "poppler"
 brew "procs"
 brew "rcm"
+brew "stow"
 brew "rm-improved"
 brew "sevenzip"
 brew "switchaudio-osx"
@@ -77,22 +85,42 @@ brew "gitbatch"
 # ---------------------------------------------------------------------------
 # Languages & Runtimes
 # ---------------------------------------------------------------------------
-brew "fnm"
+brew "gradle"
 brew "lua"
 brew "mise"
-brew "nvm"
 brew "rust"
 brew "delve"
+brew "openjdk@21"
+brew "python@3.10"
+brew "python@3.11"
+brew "python@3.12"
+
+# ---------------------------------------------------------------------------
+# Terminal workflow (added 2026-12-29)
+# ---------------------------------------------------------------------------
+brew "atuin"
+brew "dua-cli"
+brew "fzf-tab"
+brew "jless"
+brew "just"
+brew "macmon"
+brew "posting"
+brew "glow"
+brew "k9s"
+brew "mas"
+# harlequin: install with `uv tool install 'harlequin[postgres,mysql]'` (the brew formula pulls ~3 GB of deps)
 
 # ---------------------------------------------------------------------------
 # Databases
 # ---------------------------------------------------------------------------
-brew "postgresql"
+brew "postgresql@18"
 
 # ---------------------------------------------------------------------------
 # Docker & Kubernetes
 # ---------------------------------------------------------------------------
+brew "colima"
 brew "docker", link: false
+brew "docker-compose"
 brew "docker-credential-helper"
 brew "kubernetes-cli", link: false
 
@@ -133,9 +161,13 @@ brew "qmk/qmk/qmk"
 # ---------------------------------------------------------------------------
 # Casks
 # ---------------------------------------------------------------------------
-cask "1password-cli"
+cask "android-commandlinetools"
+cask "anthropics/tap/ant"
+cask "claude-code"
 cask "nikitabobko/tap/aerospace"
 cask "alfred"
+cask "homerow"
+cask "mitmproxy"
 cask "docker-desktop"
 cask "firefox"
 cask "font-fira-code-nerd-font"
@@ -147,6 +179,12 @@ cask "postman"
 cask "qmk-toolbox"
 cask "sf-symbols"
 cask "ghostty"
+cask "wezterm@nightly"
+
+# ---------------------------------------------------------------------------
+# Mac App Store (needs `mas` and an App Store sign-in)
+# ---------------------------------------------------------------------------
+mas "Bible Study", id: 472790630
 
 # ---------------------------------------------------------------------------
 # Go packages

@@ -63,7 +63,7 @@ sbar.exec("aerospace list-workspaces --all", function(spaces)
 		space:subscribe("mouse.clicked", function()
 			sbar.exec("aerospace workspace " .. space_name)
 		end)
-		space:subscribe("space_windows_change", function()
+		space:subscribe("aerospace_windows_change", function()
 			sbar.exec("aerospace list-windows --format %{app-name} --workspace " .. space_name, function(windows)
 				local no_app = true
 				local icon_line = ""
@@ -86,4 +86,9 @@ sbar.exec("aerospace list-workspaces --all", function(spaces)
 		item_order = item_order .. " " .. space.name .. " " .. space_padding.name
 	end
 	sbar.exec("sketchybar --reorder apple " .. item_order .. " front_app")
+
+	-- Populate initial state now that the space items actually exist. A short
+	-- delay avoids a race where this trigger reaches the daemon before the
+	-- subscribe() calls above have finished registering.
+	sbar.exec("sleep 0.5 && sketchybar --trigger aerospace_workspace_change && sketchybar --trigger aerospace_windows_change")
 end)

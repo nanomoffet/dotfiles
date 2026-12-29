@@ -1,0 +1,11 @@
+# Machine-specific or sensitive — never commit
+.DS_Store
+*.backup/
+.config/gh/hosts.yml
+.config/acli/
+.config/op/
+.config/neomutt/
+.config/karabiner/automatic_backups/
+.config/sketchybar/helpers/**/bin/
+.env
+*.local

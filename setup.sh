@@ -132,10 +132,12 @@ run_cmd defaults write NSGlobalDomain com.apple.mouse.tapBehavior -int 1
 
 # --- Power ---
 
-# Prevent sleep (replaces deprecated systemsetup -setcomputersleep)
-run_cmd sudo pmset -a sleep 0
+# Normal sleep timers. Lungo (Setapp) is the one tool that keeps the Mac awake
+# on demand, so nothing else should disable sleep.
+#   battery: display 5 min, system 10 min · power: display 10 min, system 30 min
+run_cmd sudo pmset -b displaysleep 5 sleep 10
+run_cmd sudo pmset -c displaysleep 10 sleep 30
 run_cmd sudo pmset -a disksleep 0
-run_cmd sudo pmset -a displaysleep 0
 
 # Disable hibernation (speeds up entering sleep mode)
 run_cmd sudo pmset -a hibernatemode 0
@@ -221,17 +223,24 @@ run_cmd defaults write -g NSWindowShouldDragOnGesture -bool true
 run_cmd defaults write com.apple.LaunchServices LSQuarantine -bool false
 
 # --- Keyboard Shortcuts (Symbolic Hot Keys) ---
-# Disable built-in shortcuts that conflict with AeroSpace / Raycast / etc.
+# Disable built-in shortcuts that other apps take over.
 # Reference: com.apple.symbolichotkeys AppleSymbolicHotKeys
-#   IDs 15–26  – Mission Control, Spaces, App Windows, Show Desktop, etc.
-#   ID  60     – Spotlight search (Ctrl+Space)
-#   ID  61     – Finder search window (Ctrl+Opt+Space)
+#   ID  64     – Spotlight search (⌘Space)
 #   ID  164    – Show Notification Center
+#   IDs 28–31  – Screenshots ⇧⌘3 / ⌃⇧⌘3 / ⇧⌘4 / ⌃⇧⌘4  (CleanShot X uses these)
+#   ID  184    – Screenshot & recording toolbar ⇧⌘5  (CleanShot X uses this)
 
-for hk_id in 15 16 17 18 19 20 21 22 23 24 25 26 60 61 164; do
+for hk_id in 64 164; do
   run_cmd defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
     -dict-add "$hk_id" '{ enabled = 0; }'
 done
+# Screenshot shortcuts need their key values kept, or macOS may restore them.
+for hk in "28 51 20 1179648" "29 51 20 1441792" "30 52 21 1179648" "31 52 21 1441792" "184 53 23 1179648"; do
+  read -r hk_id p1 p2 p3 <<<"$hk"
+  run_cmd defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
+    -dict-add "$hk_id" "{ enabled = 0; value = { parameters = ($p1, $p2, $p3); type = standard; }; }"
+done
+run_cmd /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2>/dev/null || true
 
 # --- Media Keys ---
 
@@ -471,28 +480,11 @@ run_cmd git config --global diff.colorMoved default
 diag_ok "Git global config"
 
 ###############################################################################
-# SketchyBar — SbarLua, fonts & helper binaries                               #
+# SketchyBar — app font (SbarLua and helpers are built after configs are      #
+# copied; see "SketchyBar — build helpers & install SbarLua" below)           #
 ###############################################################################
 echo ""
-echo "--- SketchyBar setup ---"
-# SbarLua — native Lua module required by sketchybar's Lua config
-SBARLUA_TARGET="$HOME/.local/share/sketchybar_lua/sketchybar.so"
-if [ ! -f "$SBARLUA_TARGET" ]; then
-  echo "Building and installing SbarLua..."
-  if ! $DRY_RUN; then
-    SBARLUA_DIR="/tmp/SbarLua"
-    rm -rf "$SBARLUA_DIR"
-    git clone https://github.com/FelixKratz/SbarLua.git "$SBARLUA_DIR"
-    (cd "$SBARLUA_DIR" && make install)
-    rm -rf "$SBARLUA_DIR"
-  else
-    echo "  [dry-run] git clone SbarLua && make install"
-  fi
-  diag_ok "SbarLua installed"
-else
-  echo "SbarLua is already installed."
-  diag_ok "SbarLua (already present)"
-fi
+echo "--- SketchyBar font ---"
 # sketchybar-app-font
 APP_FONT="$HOME/Library/Fonts/sketchybar-app-font.ttf"
 if [ ! -f "$APP_FONT" ]; then
@@ -502,17 +494,6 @@ if [ ! -f "$APP_FONT" ]; then
 else
   echo "sketchybar-app-font is already installed."
   diag_ok "sketchybar-app-font (already present)"
-fi
-# Build C helper binaries (event providers, menus)
-SKETCHYBAR_HELPERS="$HOME/.config/sketchybar/helpers"
-if [ -f "$SKETCHYBAR_HELPERS/makefile" ]; then
-  echo "Building sketchybar C helper binaries..."
-  if ! $DRY_RUN; then
-    (cd "$SKETCHYBAR_HELPERS" && make)
-  else
-    echo "  [dry-run] (cd $SKETCHYBAR_HELPERS && make)"
-  fi
-  diag_ok "sketchybar helper binaries built"
 fi
 
 ###############################################################################
@@ -540,6 +521,11 @@ copy_item() {
     if diff -rq "$src" "$dest" >/dev/null 2>&1; then
       return # already up to date
     fi
+    # Clear out any backup left by a previous run first: if ${dest}.backup
+    # already exists as a directory, `mv` nests $dest inside it instead of
+    # replacing it, which then leaves $dest in place for the cp -R below to
+    # nest a second copy inside itself rather than cleanly replacing it.
+    rm -rf "${dest}.backup"
     echo "  Backing up existing $dest → ${dest}.backup"
     mv "$dest" "${dest}.backup"
   fi
@@ -555,6 +541,8 @@ copy_item() {
 # --- Root-level dotfiles → $HOME ---
 
 copy_item "$DOTFILES_DIR/.zshrc" "$HOME/.zshrc"
+# .zshenv reads GITHUB_TOKEN from gh's keychain login; it holds no secret.
+copy_item "$DOTFILES_DIR/.zshenv" "$HOME/.zshenv"
 
 # --- .config directories → $HOME/.config ---
 
@@ -563,12 +551,14 @@ CONFIG_DIRS=(
   borders
   btop
   configstore
+  gh
   gh-dash
   ghostty
   karabiner
   mise
   nvim
   sketchybar
+  wezterm
   yazi
   zellij
   zsh
@@ -756,7 +746,6 @@ if ! $DRY_RUN; then
     zplug "plugins/eza",   from:oh-my-zsh
     zplug "dracula/zsh", as:theme
     zplug "MichaelAquilina/zsh-you-should-use"
-    zplug "tranzystorekk/zellij-zsh"
 
     if ! zplug check; then
       zplug install
@@ -766,7 +755,7 @@ if ! $DRY_RUN; then
   '
   diag_ok "zplug plugins installed"
 else
-  echo "  [dry-run] zplug install (7 plugins)"
+  echo "  [dry-run] zplug install (6 plugins)"
 fi
 
 echo "Zsh plugin setup complete."
@@ -847,25 +836,11 @@ echo "--- Development Environment ---"
 # Create GOPATH directory
 run_cmd mkdir -p "$HOME/go"
 
-# Node.js via fnm
-if command -v fnm &>/dev/null; then
-  echo ""
-  ask_default node_choice "Install Node.js LTS via fnm? [Y/n]:" "y"
-  if [[ "${node_choice}" =~ ^[Yy]$ ]]; then
-    run_cmd fnm install --lts || { diag_fail "fnm install --lts"; }
-    run_cmd fnm default lts-latest || true
-    diag_ok "Node.js LTS (fnm)"
-  else
-    diag_skip "Node.js LTS install"
-  fi
-else
-  diag_skip "fnm not found"
-fi
-
-# Mise — install runtimes from config
+# Mise — the one runtime/version manager (Node, Python, Go, Java, and most CLI
+# tools listed in .config/mise/config.toml). Replaces fnm, nvm and pyenv.
 if command -v mise &>/dev/null; then
   echo ""
-  ask_default mise_choice "Run 'mise install' to install configured runtimes? [Y/n]:" "y"
+  ask_default mise_choice "Run 'mise install' to install configured runtimes and tools? [Y/n]:" "y"
   if [[ "${mise_choice}" =~ ^[Yy]$ ]]; then
     run_cmd mise install --yes || { diag_fail "mise install"; }
     diag_ok "mise runtimes installed"
@@ -876,47 +851,45 @@ else
   diag_skip "mise not found"
 fi
 
-# pipx — common Python tools
-if command -v pipx &>/dev/null; then
+# uv tools — standalone Python CLIs (replaces pipx)
+if command -v uv &>/dev/null || command -v mise &>/dev/null; then
+  UV_CMD="uv"
+  command -v uv &>/dev/null || UV_CMD="mise exec uv -- uv"
   echo ""
-  echo "Install common Python tools via pipx?"
-  echo "  Available: black, ruff, httpie, poetry"
-  ask_default pipx_choice "Install all? [y/N]:" "n"
-  if [[ "${pipx_choice}" =~ ^[Yy]$ ]]; then
-    for tool in black ruff httpie poetry; do
-      run_cmd pipx install "$tool" 2>/dev/null || echo "  $tool may already be installed."
+  echo "Install Python CLI tools with uv?"
+  echo "  black, ruff, httpie, poetry, harlequin (postgres + mysql)"
+  ask_default uv_choice "Install all? [Y/n]:" "y"
+  if [[ "${uv_choice}" =~ ^[Yy]$ ]]; then
+    for tool in black ruff httpie poetry 'harlequin[postgres,mysql]'; do
+      run_cmd $UV_CMD tool install "$tool" 2>/dev/null || echo "  $tool may already be installed."
     done
-    diag_ok "pipx tools installed"
+    diag_ok "uv tools installed"
   else
-    diag_skip "pipx tools"
+    diag_skip "uv tools"
   fi
 else
-  diag_skip "pipx not found"
+  diag_skip "uv not found"
 fi
 
-###############################################################################
-# 1Password CLI                                                               #
-###############################################################################
-
-echo ""
-if command -v op &>/dev/null; then
-  op_status=$(op account list 2>/dev/null || echo "")
-  if [ -z "$op_status" ]; then
-    ask_default op_choice "1Password CLI is installed but not signed in. Sign in now? [y/N]:" "n"
-    if [[ "${op_choice}" =~ ^[Yy]$ ]]; then
-      echo "  Running 'op signin'... follow the prompts."
-      if ! $DRY_RUN; then
-        eval "$(op signin)" && diag_ok "1Password CLI signed in" || diag_fail "1Password CLI sign-in failed"
-      fi
+# numi-cli — natural-language calculator used by the Alfred "n" workflow.
+# Same steps as the official installer (https://s.numi.app/cli), into ~/.local/bin.
+NUMI_CLI="$HOME/.local/bin/numi-cli"
+if [ ! -x "$NUMI_CLI" ]; then
+  NUMI_ARCH=$([ "$(uname -m)" = arm64 ] && echo aarch64 || echo x86_64)
+  NUMI_URL="https://files.numi.app/cli/latest/numi-cli-${NUMI_ARCH}-apple-darwin.tar.gz"
+  echo "  Installing numi-cli..."
+  if ! $DRY_RUN; then
+    mkdir -p "$HOME/.local/bin"
+    if curl -fsSL "$NUMI_URL" | tar -xzof - -C "$HOME/.local/bin" numi-cli; then
+      diag_ok "numi-cli installed"
     else
-      diag_skip "1Password CLI sign-in"
+      diag_fail "numi-cli download failed"
     fi
   else
-    echo "1Password CLI is already signed in."
-    diag_ok "1Password CLI (already signed in)"
+    echo "  [dry-run] curl $NUMI_URL | tar -x numi-cli → ~/.local/bin"
   fi
 else
-  diag_skip "1Password CLI (not installed)"
+  diag_ok "numi-cli (already present)"
 fi
 
 ###############################################################################
@@ -947,35 +920,15 @@ else
     echo "  GitHub CLI is already authenticated."
   fi
 
-  # Retrieve and export GITHUB_TOKEN
+  # GITHUB_TOKEN: never written to disk. The ~/.zshenv copied above reads it
+  # from gh's keychain login in every new shell (`gh auth token`).
   if $DRY_RUN || gh auth status &>/dev/null; then
-    if ! $DRY_RUN; then
-      GITHUB_TOKEN=$(gh auth token 2>/dev/null || echo "")
+    if $DRY_RUN || [ -n "$(gh auth token 2>/dev/null)" ]; then
+      echo "  GITHUB_TOKEN will come from gh's keychain login in new shells."
+      diag_ok "GITHUB_TOKEN (read from gh keychain by ~/.zshenv)"
     else
-      GITHUB_TOKEN="ghp_dryrun00000000000000000000000000000000"
-    fi
-
-    if [ -n "$GITHUB_TOKEN" ]; then
-      export GITHUB_TOKEN
-      echo "  GITHUB_TOKEN exported for this session."
-
-      # Persist to ~/.zshenv (sourced by zsh for all session types)
-      ZSHENV_FILE="$HOME/.zshenv"
-      if ! $DRY_RUN; then
-        if grep -q "^export GITHUB_TOKEN=" "$ZSHENV_FILE" 2>/dev/null; then
-          sed -i '' "s|^export GITHUB_TOKEN=.*|export GITHUB_TOKEN=$GITHUB_TOKEN|" "$ZSHENV_FILE"
-          echo "  GITHUB_TOKEN updated in $ZSHENV_FILE."
-        else
-          echo "export GITHUB_TOKEN=$GITHUB_TOKEN" >>"$ZSHENV_FILE"
-          echo "  GITHUB_TOKEN appended to $ZSHENV_FILE."
-        fi
-      else
-        echo "  [dry-run] persist GITHUB_TOKEN to $ZSHENV_FILE"
-      fi
-      diag_ok "GitHub PAT exported as GITHUB_TOKEN"
-    else
-      echo "  Could not retrieve GitHub token — check 'gh auth status'."
-      diag_fail "GitHub PAT (token retrieval failed)"
+      echo "  Could not read a token from gh — check 'gh auth status'."
+      diag_fail "GITHUB_TOKEN (gh auth token failed)"
     fi
   fi
 fi
@@ -1014,7 +967,7 @@ diag_ok "Dock position set"
 
 # 4. Reduce motion (makes Space switching faster if user ever triggers it)
 echo ""
-ask_default motion_choice "  Enable 'Reduce motion' for faster animations? [Y/n]:" "y"
+ask_default motion_choice "  Enable 'Reduce motion' for faster animations? [y/N]:" "n"
 if [[ "${motion_choice}" =~ ^[Yy]$ ]]; then
   run_cmd sudo defaults write com.apple.universalaccess reduceMotion -bool true
   diag_ok "Reduce motion enabled (AeroSpace recommendation)"
@@ -1048,6 +1001,76 @@ if brew list borders &>/dev/null 2>&1; then
   run_cmd brew services start borders 2>/dev/null || true
   diag_ok "borders login item"
   echo "  JankyBorders: registered via brew services."
+fi
+
+# Login items for menu-bar apps (only those that are installed). Setapp apps
+# live in /Applications/Setapp and must be installed from Setapp first.
+for app in "CleanShot X" "Lungo" "Bartender" "PixelSnap" "Alfred 6" "Tailscale"; do
+  app_path=""
+  for dir in /Applications/Setapp /Applications; do
+    [ -d "$dir/$app.app" ] && { app_path="$dir/$app.app"; break; }
+  done
+  if [ -z "$app_path" ]; then
+    diag_skip "Login item: $app (not installed)"
+    continue
+  fi
+  if ! $DRY_RUN; then
+    if osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null | grep -q "$app"; then
+      diag_ok "Login item: $app (already set)"
+    else
+      osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"$app_path\", hidden:true}" >/dev/null &&
+        diag_ok "Login item: $app" || diag_fail "Login item: $app"
+    fi
+  else
+    echo "  [dry-run] add login item $app_path"
+  fi
+done
+
+###############################################################################
+# App preferences (non-sensitive)                                             #
+###############################################################################
+# Carbon key codes: 19=2 20=3 21=4 23=5 17=T · modifiers: 256=⌘ 512=⇧ 2048=⌥ 4096=⌃
+echo ""
+echo "--- App preferences ---"
+
+# CleanShot X: same keys as the native macOS screenshot shortcuts it replaces
+cs_key() { run_cmd defaults write com.getcleanshot.app-setapp "LAVA$1" -data "$(printf '%s' "$2" | xxd -p | tr -d '\n')"; }
+cs_key takeFullscreen   '{"carbonKey":20,"carbonModifiers":768}'   # ⇧⌘3
+cs_key takeArea         '{"carbonKey":21,"carbonModifiers":768}'   # ⇧⌘4
+cs_key takeAllInOne     '{"carbonKey":23,"carbonModifiers":768}'   # ⇧⌘5
+cs_key takeOCR          '{"carbonKey":19,"carbonModifiers":768}'   # ⇧⌘2 capture text
+cs_key scrollingCapture '{"carbonKey":21,"carbonModifiers":2816}'  # ⌥⇧⌘4
+cs_key takeWindow       '{"carbonKey":23,"carbonModifiers":4352}'  # ⌃⌘5
+cs_key selfTimer        '{"carbonKey":17,"carbonModifiers":4352}'  # ⌃⌘T
+cs_key recordVideo      '{"carbonKey":20,"carbonModifiers":2304}'  # ⌥⌘3
+diag_ok "CleanShot X shortcuts"
+
+# Proxyman: don't take over the system proxy when it launches
+run_cmd defaults write com.proxyman.NSProxy-setapp IsOverridenMacOSProxy -bool false
+
+# Alfred: ⌥Space opens Alfred, ⇧⌘V opens clipboard history, Numi workflow ("n").
+# Alfred keeps hotkeys in a per-Mac folder that exists after its first launch.
+ALFRED_DIR="$HOME/Library/Application Support/Alfred"
+ALFRED_HASH=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["localhash"])' "$ALFRED_DIR/prefs.json" 2>/dev/null || echo "")
+if [ -n "$ALFRED_HASH" ]; then
+  ALFRED_LOCAL="$ALFRED_DIR/Alfred.alfredpreferences/preferences/local/$ALFRED_HASH"
+  if ! $DRY_RUN; then
+    mkdir -p "$ALFRED_LOCAL/hotkey" "$ALFRED_LOCAL/features/clipboard"
+    HK="$ALFRED_LOCAL/hotkey/prefs.plist"
+    [ -f "$HK" ] || plutil -create xml1 "$HK"
+    plutil -replace default -json '{"key":49,"mod":524288,"string":""}' "$HK"
+    CB="$ALFRED_LOCAL/features/clipboard/prefs.plist"
+    [ -f "$CB" ] || plutil -create xml1 "$CB"
+    plutil -replace enabled -bool true "$CB"
+    plutil -replace hotkey -integer 9 "$CB"
+    plutil -replace hotmod -integer 1179648 "$CB"
+    plutil -replace hotstring -string V "$CB"
+    WF="$ALFRED_DIR/Alfred.alfredpreferences/workflows/user.workflow.746BB7E2-B7FD-4E36-836A-E0014979873A"
+    mkdir -p "$WF" && cp -R "$DOTFILES_DIR/alfred/workflows/numi/." "$WF/"
+  fi
+  diag_ok "Alfred hotkeys + Numi workflow"
+else
+  diag_manual "Open Alfred once, then re-run setup.sh to apply its hotkeys and the Numi workflow"
 fi
 
 # Accessibility reminders
@@ -1117,10 +1140,10 @@ echo "Starting services..."
 run_cmd open -a AeroSpace 2>/dev/null || echo "  AeroSpace not found — skipping."
 
 # SketchyBar (may already be running from login items step)
-brew services restart sketchybar 2>/dev/null && diag_ok "sketchybar started" || diag_skip "sketchybar"
+run_cmd brew services restart sketchybar 2>/dev/null && diag_ok "sketchybar started" || diag_skip "sketchybar"
 
 # JankyBorders (may already be running from login items step)
-brew services restart borders 2>/dev/null && diag_ok "borders started" || diag_skip "borders"
+run_cmd brew services restart borders 2>/dev/null && diag_ok "borders started" || diag_skip "borders"
 
 # Starship — confirm it will load on next shell launch (init is in .zshrc)
 if command -v starship &>/dev/null; then
