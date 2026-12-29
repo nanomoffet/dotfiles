@@ -102,21 +102,6 @@ if [[ -n "$ZELLIJ" ]]; then
     _zellij_tab_rename_bg() { _zellij_tab_rename &! }
     add-zsh-hook chpwd _zellij_tab_rename_bg
     _zellij_tab_rename_bg   # set name on shell start
-
-    # Git branch for the zjstatus bar (pipe_git in zellij's config.kdl).
-    # Sent at every prompt, so the bar follows whichever pane you last used.
-    _zellij_git_branch() {
-        local branch out=""
-        branch=$(git symbolic-ref --short -q HEAD 2>/dev/null ||
-                 git rev-parse --short HEAD 2>/dev/null)
-        [[ -n $branch ]] && out="  $branch "
-        # Sent only to zjstatus: a broadcast also reaches autolock, which logs
-        # a warning each time. (--plugin starts zjstatus if a session has
-        # none, but every layout here includes it.)
-        zellij pipe --plugin zjstatus "zjstatus::pipe::pipe_git::$out" </dev/null &>/dev/null
-    }
-    _zellij_git_branch_bg() { _zellij_git_branch &! }
-    add-zsh-hook precmd _zellij_git_branch_bg
 fi
 
 # Yazi – shell wrapper that changes CWD on exit

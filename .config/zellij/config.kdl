@@ -24,7 +24,7 @@ plugins {
     zjstatus location="file:~/.config/zellij/plugins/zjstatus.wasm" {
                 format_left   "{mode} #[fg=#ff9e64,bold]{session} "
                 format_center "{tabs}"
-                format_right  "{notifications}{swap_layout}{pipe_git}{datetime}"
+                format_right  "{notifications}{swap_layout}{datetime}"
                 format_space  "#[bg=#1a1b26]"
 
                 border_enabled "false"
@@ -63,7 +63,6 @@ plugins {
                 // Git branch of the shell that last showed a prompt, sent by
                 // the zsh precmd hook in config.d/06-tools.zsh. (A command
                 // widget would run in the session's start folder instead.)
-                pipe_git_format "#[fg=#565f89]{output}"
 
                 // Active swap layout (cycle with Alt [ / Alt ])
                 swap_layout_format        "#[fg=#565f89] {name} "

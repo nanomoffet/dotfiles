@@ -1,24 +1,29 @@
+# Colors come from the palette at the bottom: Tokyo Night (night), the same
+# theme as Ghostty, Zellij, nvim, bat and btop.
+palette = "tokyonight"
+
 format = """
-[░▒▓](#a3aed2)\
-[  ](bg:#a3aed2 fg:#090c0c)\
-[](bg:#769ff0 fg:#a3aed2)\
+[░▒▓](fg_dark)\
+[  ](bg:fg_dark fg:bg)\
+[](bg:blue fg:fg_dark)\
 $directory\
-[](fg:#769ff0 bg:#394260)\
+[](fg:blue bg:git_bg)\
 $git_branch\
 $git_status\
-[](fg:#394260 bg:#212736)\
+[](fg:git_bg bg:lang_bg)\
 $nodejs\
 $rust\
 $golang\
 $python\
+$ruby\
 $php\
-[](fg:#212736 bg:#1d2230)\
+[](fg:lang_bg bg:dur_bg)\
 $cmd_duration\
-[ ](fg:#1d2230)\
+[ ](fg:dur_bg)\
 \n$character"""
 
 [directory]
-style = "fg:#e3e5e5 bg:#769ff0"
+style = "fg:bg bg:blue"
 format = "[ $path ]($style)"
 truncation_length = 3
 truncation_symbol = "…/"
@@ -31,41 +36,73 @@ truncation_symbol = "…/"
 
 [git_branch]
 symbol = ""
-style = "bg:#394260"
-format = '[[ $symbol $branch ](fg:#769ff0 bg:#394260)]($style)'
+style = "bg:git_bg"
+format = '[[ $symbol $branch ](fg:blue bg:git_bg)]($style)'
 
 [git_status]
-style = "bg:#394260"
-format = '[[($all_status$ahead_behind )](fg:#769ff0 bg:#394260)]($style)'
+style = "bg:git_bg"
+format = '[[($all_status$ahead_behind )](fg:blue bg:git_bg)]($style)'
 
 [nodejs]
 symbol = ""
-style = "bg:#212736"
-format = '[[ $symbol ($version) ](fg:#769ff0 bg:#212736)]($style)'
+style = "bg:lang_bg"
+format = '[[ $symbol ($version) ](fg:blue bg:lang_bg)]($style)'
 
 [rust]
 symbol = ""
-style = "bg:#212736"
-format = '[[ $symbol ($version) ](fg:#769ff0 bg:#212736)]($style)'
+style = "bg:lang_bg"
+format = '[[ $symbol ($version) ](fg:blue bg:lang_bg)]($style)'
 
 [golang]
 symbol = ""
-style = "bg:#212736"
-format = '[[ $symbol ($version) ](fg:#769ff0 bg:#212736)]($style)'
+style = "bg:lang_bg"
+format = '[[ $symbol ($version) ](fg:blue bg:lang_bg)]($style)'
 
 [php]
 symbol = ""
-style = "bg:#212736"
-format = '[[ $symbol ($version) ](fg:#769ff0 bg:#212736)]($style)'
+style = "bg:lang_bg"
+format = '[[ $symbol ($version) ](fg:blue bg:lang_bg)]($style)'
 
 [python]
-symbol = ""
-style = "bg:#212736"
-format = '[[ $symbol ($version) ](fg:#769ff0 bg:#212736)]($style)'
+symbol = ""
+style = "bg:lang_bg"
+# The active virtualenv's name, in parentheses, after the version
+format = '[[ $symbol ($version) (\($virtualenv\) )](fg:blue bg:lang_bg)]($style)'
+
+[ruby]
+symbol = ""
+style = "bg:lang_bg"
+format = '[[ $symbol ($version) ](fg:blue bg:lang_bg)]($style)'
 
 # How long the last command took, when it took 2 s or more. (Replaces the
 # clock: SketchyBar and the Zellij bar both show the time.)
 [cmd_duration]
 min_time = 2000
-style = "bg:#1d2230"
-format = '[[ 󱦟 $duration ](fg:#a0a9cb bg:#1d2230)]($style)'
+# macOS notification when a command took 45 s or more (handy when the
+# terminal is in the background)
+show_notifications = true
+min_time_to_notify = 45_000
+style = "bg:dur_bg"
+format = '[[ 󱦟 $duration ](fg:fg_dark bg:dur_bg)]($style)'
+
+# Vi mode (bindkey -v): ❯ in insert mode, ❮ in normal mode; red after an error.
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[❮](bold magenta)"
+vimcmd_replace_one_symbol = "[❮](bold orange)"
+vimcmd_replace_symbol = "[❮](bold orange)"
+vimcmd_visual_symbol = "[❮](bold yellow)"
+
+[palettes.tokyonight]
+bg = "#1a1b26"
+fg_dark = "#a9b1d6"
+blue = "#7aa2f7"
+green = "#9ece6a"
+red = "#f7768e"
+magenta = "#bb9af7"
+orange = "#ff9e64"
+yellow = "#e0af68"
+git_bg = "#3b4261"    # segment backgrounds, light to dark
+lang_bg = "#292e42"
+dur_bg = "#1f2335"
