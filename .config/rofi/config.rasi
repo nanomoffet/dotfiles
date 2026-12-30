@@ -1,0 +1,21 @@
+/* rofi: app launcher and window switcher (Alfred / Cmd+Space on the Mac).
+   Super+D apps · Super+Tab windows */
+configuration {
+  modi: "drun,window,run";
+  show-icons: true;
+  font: "Fira Code 11";
+  drun-display-format: "{name}";
+  display-drun: "󰀻";
+  display-window: "󱂫";
+  display-run: "󰆍";
+  matching: "fuzzy";
+  sort: true;
+  sorting-method: "fzf";
+  kb-row-up: "Up,Control+k,Control+p";
+  kb-row-down: "Down,Control+j,Control+n";
+  kb-remove-to-eol: "";
+  kb-accept-entry: "Return,KP_Enter";
+  kb-mode-complete: "";
+  kb-remove-char-back: "BackSpace,Shift+BackSpace";
+}
+@theme "tokyonight"

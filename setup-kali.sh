@@ -2,6 +2,13 @@
 # setup-kali.sh: set up these dotfiles on Kali Linux (rolling).
 #
 #   ./setup-kali.sh [--yes] [--dry-run] [--skip-upgrade] [--no-languages]
+#                   [--desktop] [--keyd]
+#
+#   --desktop  also install Kali's i3 desktop (kali-desktop-i3) with this
+#              repo's i3/Polybar/picom/rofi/dunst/kitty configs: the Linux
+#              counterpart of AeroSpace + SketchyBar. Xfce stays as a session.
+#   --keyd     Caps Lock = Escape (tap) / Hyper (hold), like Karabiner: a
+#              system service, installed to /etc/keyd/default.conf.
 #
 # Mirrors the macOS setup where that makes sense on Kali:
 #   - Tools Kali packages come from apt (Kali's repos only: no Debian/Ubuntu
@@ -11,19 +18,21 @@
 #     come from mise, installed per user in ~/.local, without root.
 #   - Configs are linked with GNU Stow, minus the macOS-only ones and the
 #     personal mail/calendar configs (see `stow_ignore` in the justfile).
-# Run it as your normal user; it uses sudo only for apt (and chsh if needed).
+# Run it as your normal user; it uses sudo only for apt, chsh and --keyd.
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-YES=false DRY_RUN=false SKIP_UPGRADE=false NO_LANGUAGES=false
+YES=false DRY_RUN=false SKIP_UPGRADE=false NO_LANGUAGES=false DESKTOP=false KEYD=false
 for arg in "$@"; do
   case "$arg" in
   --yes | -y) YES=true ;;
   --dry-run) DRY_RUN=true ;;
   --skip-upgrade) SKIP_UPGRADE=true ;;
   --no-languages) NO_LANGUAGES=true ;;
-  -h | --help) sed -n '2,15p' "$0"; exit 0 ;;
+  --desktop) DESKTOP=true ;;
+  --keyd) KEYD=true ;;
+  -h | --help) sed -n '2,/^# Run it/p' "$0"; exit 0 ;;
   *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -62,6 +71,10 @@ APT_PACKAGES=(
   # clipboard for the pbcopy/pbpaste shims, and fonts
   xclip wl-clipboard fonts-firacode
 )
+# --desktop: Kali's i3 desktop (i3, Polybar, picom, rofi, kitty, feh,
+# flameshot, betterlockscreen, LightDM…) plus what this repo's configs use
+$DESKTOP && APT_PACKAGES+=(kali-desktop-i3 autotiling dunst lxpolkit pulseaudio-utils)
+$KEYD && APT_PACKAGES+=(keyd)
 
 step "apt: update$($SKIP_UPGRADE || echo ', full-upgrade'), install ${#APT_PACKAGES[@]} packages"
 run sudo apt-get update
@@ -73,7 +86,19 @@ if ! $SKIP_UPGRADE; then
     skipped+=("apt full-upgrade")
   fi
 fi
-if run sudo apt-get install -y "${APT_PACKAGES[@]}"; then ok+=("apt packages"); else failed+=("apt packages"); fi
+if run sudo apt-get install -y "${APT_PACKAGES[@]}"; then ok+=("apt packages$($DESKTOP && echo ' + i3 desktop')"); else failed+=("apt packages"); fi
+
+# ─── keyd (system-wide, so copied rather than linked) ────────────────────────
+if $KEYD; then
+  step "keyd: Caps Lock = Escape / Hyper"
+  if run sudo install -D -m 644 -o root -g root "$DOTFILES_DIR/etc/keyd/default.conf" /etc/keyd/default.conf &&
+    # restart rather than `keyd reload`: Debian names the binary keyd.rvaiya
+    run sudo systemctl enable keyd && run sudo systemctl restart keyd; then
+    ok+=("keyd (Caps Lock: tap Escape, hold Hyper)")
+  else
+    failed+=("keyd")
+  fi
+fi
 
 # ─── Debian name shims (in ~/.local/bin, which Kali's ~/.profile puts on PATH)
 step "Shims: bat, fd, pbcopy, pbpaste in ~/.local/bin"
@@ -89,7 +114,7 @@ step "Link configs with Stow"
 backup="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 # The skipped list must match stow_ignore in the justfile
 skip_re='^(aerospace|sketchybar|borders|karabiner|leader-key|svim|aerc|khal|vdirsyncer)$'
-targets=(.zshrc .zshenv .gitconfig .scripts)
+targets=(.zshrc .zshenv .gitconfig .scripts .xsessionrc)
 for d in "$DOTFILES_DIR"/.config/*; do
   name=$(basename "$d"); [[ $name =~ $skip_re ]] || targets+=(".config/$name")
 done
@@ -186,4 +211,12 @@ Next:
     now this repo's file.
   - Keep Kali patched: sudo apt update && sudo apt full-upgrade
 EOF
+if $DESKTOP; then
+  cat <<'EOF'
+  - i3 desktop: log out, pick "i3" from the session menu at the login screen
+    (Xfce stays there as a fallback). Super+Enter terminal, Super+D apps,
+    Super+Space leader keys; the full key map is at the top of
+    ~/.config/i3/config.
+EOF
+fi
 [[ ${#failed[@]} -eq 0 ]]

@@ -1,0 +1,35 @@
+# dunst: notifications (Tokyo Night), top-right under the bar
+[global]
+    monitor = 0
+    follow = keyboard
+    width = 360
+    height = (0, 200)
+    origin = top-right
+    offset = (16, 46)
+    corner_radius = 10
+    frame_width = 2
+    frame_color = "#7aa2f7"
+    separator_color = frame
+    gap_size = 8
+    padding = 12
+    horizontal_padding = 14
+    font = Fira Code 10
+    markup = full
+    format = "<b>%s</b>\n%b"
+    icon_position = left
+    max_icon_size = 48
+    background = "#1a1b26"
+    foreground = "#c0caf5"
+    mouse_left_click = do_action, close_current
+    mouse_right_click = close_all
+
+[urgency_low]
+    frame_color = "#565f89"
+    timeout = 5
+
+[urgency_normal]
+    timeout = 8
+
+[urgency_critical]
+    frame_color = "#f7768e"
+    timeout = 0

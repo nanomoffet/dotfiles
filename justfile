@@ -2,7 +2,8 @@
 # Works on macOS and Kali: on Linux, the macOS-only configs below aren't linked.
 
 # Not linked on Linux: macOS apps, and personal mail/calendar (kept off Kali)
-stow_ignore := if os() == "linux" { `for x in aerospace sketchybar borders karabiner leader-key svim aerc khal vdirsyncer; do printf -- "--ignore=%s " "$x"; done` } else { "" }
+# Not linked on macOS: the Linux desktop (i3 and friends; see setup-kali.sh)
+stow_ignore := if os() == "linux" { `for x in aerospace sketchybar borders karabiner leader-key svim aerc khal vdirsyncer; do printf -- "--ignore=%s " "$x"; done` } else { `for x in i3 polybar picom rofi dunst kitty '\.xsessionrc'; do printf -- "--ignore=%s " "$x"; done` }
 # Every config lives in this repo; ~/.config/<app> is a symlink to it (GNU Stow).
 
 # List the recipes

@@ -1,0 +1,6 @@
+# ~/.xsessionrc: read by Debian's Xsession for every graphical login (LightDM).
+# Java GUI apps (Burp Suite, ZAP, Ghidra…) show blank windows under
+# non-reparenting window managers like i3 unless this is set.
+case "${DESKTOP_SESSION:-}" in
+i3*) export _JAVA_AWT_WM_NONREPARENTING=1 ;;
+esac

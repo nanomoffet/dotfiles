@@ -286,6 +286,23 @@ The same repo sets up Kali (rolling): `./setup-kali.sh` (`--dry-run` to preview,
 - **Terminal:** set QTerminal's font to Fira Code (apt); icons come from the Nerd Font symbols that `setup-kali.sh` installs (checksum-verified). Ghostty's config also works on Linux if you install Ghostty (Kali doesn't package it).
 - **Zellij** starts automatically in local terminals, not over SSH.
 
+### Kali desktop (`./setup-kali.sh --desktop`)
+
+Kali's own i3 desktop (`kali-desktop-i3`), configured as the Linux counterpart of AeroSpace + SketchyBar. Xfce stays available as a session at the login screen. Super is the modifier, so Alt stays free for Zellij.
+
+| Mac | Kali | Config |
+|---|---|---|
+| AeroSpace | i3 + autotiling: the same workspaces (`1:dev` … `7:call`), app rules, gaps, focus/move/resize keys on Super | `.config/i3/config` (key map at the top) |
+| SketchyBar | Polybar: Kali logo, workspaces with icons, i3 mode hints, window title, mic, volume, network, CPU, memory, battery, clock, tray | `.config/polybar/` |
+| JankyBorders | i3 border colors + picom rounded corners and shadows | `.config/picom/picom.conf` |
+| Leader Key | i3 leader mode: Super+Space (or Hyper+Space), then `t` terminal, `f` Firefox, `a` apps, `o` folders, `s` screenshots, `r` reload | `.config/i3/config` |
+| Alfred | rofi: Super+D apps, Super+Tab windows | `.config/rofi/` |
+| Ghostty + quick terminal | kitty (Tokyo Night, Fira Code); drop-down kitty on Super+` / Hyper+` | `.config/kitty/kitty.conf` |
+| Notifications | dunst | `.config/dunst/dunstrc` |
+| Karabiner | keyd (`--keyd`): Caps Lock taps Escape, holds Hyper | `etc/keyd/default.conf` → `/etc/keyd/` |
+
+These configs are linked only on Linux. `.xsessionrc` sets `_JAVA_AWT_WM_NONREPARENTING=1` in i3 sessions, so Burp Suite and other Java apps don't draw blank windows. Put any image at `~/.config/wallpaper` to replace Kali's wallpaper and lock screen.
+
 ## Conventions
 
 - **Secrets never go in this repo.** Tokens come from keychains (`gh auth token`) or are entered at setup time.
