@@ -16,6 +16,8 @@
 #     them patched.
 #   - Tools Kali doesn't package (starship, atuin, zellij, yazi, gh, uv, ...)
 #     come from mise, installed per user in ~/.local, without root.
+#   - Claude Code comes from Anthropic's signed apt repo (stable channel, like
+#     the Homebrew cask on macOS), so apt keeps it updated too.
 #   - Configs are linked with GNU Stow, minus the macOS-only ones and the
 #     personal mail/calendar configs (see `stow_ignore` in the justfile).
 # Run it as your normal user; it uses sudo only for apt, chsh and --keyd.
@@ -62,7 +64,7 @@ fi
 APT_PACKAGES=(
   # base
   zsh git stow just curl ca-certificates unzip fontconfig build-essential
-  command-not-found gitleaks
+  command-not-found gitleaks gnupg
   # zsh plugins (fzf-tab isn't packaged: cloned below)
   zsh-antidote zsh-autosuggestions zsh-syntax-highlighting
   # CLI tools (macOS gets these from mise or Homebrew)
@@ -87,6 +89,37 @@ if ! $SKIP_UPGRADE; then
   fi
 fi
 if run sudo apt-get install -y "${APT_PACKAGES[@]}"; then ok+=("apt packages$($DESKTOP && echo ' + i3 desktop')"); else failed+=("apt packages"); fi
+
+# ─── Claude Code (Anthropic's signed apt repo, stable channel) ───────────────
+# Same channel as the claude-code Homebrew cask on macOS. Updates arrive with
+# `sudo apt update && sudo apt full-upgrade`. The repo serves only claude-code,
+# and its key is trusted for that repo alone (signed-by), not system-wide.
+step "Claude Code"
+cc_key=/etc/apt/keyrings/claude-code.asc
+cc_fpr=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE # from code.claude.com/docs/en/setup
+if [[ $(command -v claude) == "$HOME/.local/bin/claude" ]]; then
+  # Installed with the native installer already: don't add a second copy
+  skipped+=("Claude Code (native install in ~/.local/bin)")
+elif ! $DRY_RUN; then
+  tmp=$(mktemp -d)
+  # Exactly one primary key, and it must be Anthropic's release signing key
+  if curl -fsSL https://downloads.claude.ai/keys/claude-code.asc -o "$tmp/key.asc" &&
+    [[ $(GNUPGHOME="$tmp" gpg --show-keys --with-colons "$tmp/key.asc" 2>/dev/null |
+      awk -F: '/^pub/{n++; getline; if ($1 == "fpr") print $10} END{if (n != 1) print "bad"}') == "$cc_fpr" ]]; then
+    sudo install -d -m 0755 /etc/apt/keyrings
+    sudo install -m 0644 "$tmp/key.asc" "$cc_key"
+    echo "deb [signed-by=$cc_key] https://downloads.claude.ai/claude-code/apt/stable stable main" |
+      sudo tee /etc/apt/sources.list.d/claude-code.list >/dev/null
+    if sudo apt-get update -qq && sudo apt-get install -y claude-code; then
+      ok+=("Claude Code $(claude --version 2>/dev/null | cut -d' ' -f1)")
+    else
+      failed+=("Claude Code (apt install)")
+    fi
+  else
+    failed+=("Claude Code (signing key download or fingerprint check failed)")
+  fi
+  rm -rf "$tmp"
+fi
 
 # ─── keyd (system-wide, so copied rather than linked) ────────────────────────
 if $KEYD; then
@@ -209,6 +242,8 @@ Next:
     from the Nerd Font symbols, through font fallback.
   - Don't use kali-tweaks' shell/prompt settings: they edit ~/.zshrc, which is
     now this repo's file.
+  - Claude Code: run `claude` and sign in (opens the browser, or prints a
+    link to open on another device).
   - Keep Kali patched: sudo apt update && sudo apt full-upgrade
 EOF
 if $DESKTOP; then

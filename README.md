@@ -229,7 +229,7 @@ Where things come from:
 | bitwarden-secrets-manager (mise) | Bitwarden Secrets Manager CLI (`bws`); token in the Keychain, see `bws()` in `06-tools.zsh` | `bws secret list` |
 | just | Project command runner | `just <recipe>` (justfile) |
 | numi-cli | Natural-language calculator (Alfred `n`) | `numi-cli "20% off $80"` |
-| Claude Code, ant | AI coding assistant and Claude Platform CLI | `claude`, `ant` |
+| Claude Code, ant | AI coding assistant and Claude Platform CLI (Claude Code: Homebrew cask on macOS, Anthropic's apt repo on Kali; both on the stable channel) | `claude`, `ant` |
 | android-commandlinetools | Android SDK tools | `sdkmanager`, `adb` |
 
 ### Keyboard & window management
@@ -280,6 +280,7 @@ Claude, Figma, Firefox, Google Chrome, Microsoft Edge, Slack, Microsoft Teams, Z
 The same repo sets up Kali (rolling): `./setup-kali.sh` (`--dry-run` to preview, `--yes` for no prompts, `--no-languages` to skip Node/Python/Go). Run it as your normal user; it uses sudo only for apt.
 
 - **Packages:** tools Kali packages come from **apt** (Kali's repos only: no Debian/Ubuntu repos or PPAs), so `sudo apt update && sudo apt full-upgrade` keeps them patched. Tools Kali doesn't package (starship, atuin, zellij, yazi, gh, uv, hyperfine, yq…) come from **mise**, per user. In `.config/mise/config.toml`, `os = ["macos"]` marks the tools apt provides on Kali.
+- **Claude Code:** from Anthropic's signed apt repo, `stable` channel, the same channel as the Homebrew cask on macOS. `setup-kali.sh` checks the signing key's fingerprint before trusting it, and limits the key to that one repo. It updates with `apt full-upgrade`. Run `claude` once to sign in.
 - **Shell:** the same zsh config; `00-platform.zsh` sets the plugin paths per OS and keeps Kali's command-not-found and coloured `ip`/`diff`. Debian names are shimmed in `~/.local/bin` (`bat` → `batcat`, `fd` → `fdfind`), and `pbcopy`/`pbpaste` use wl-clipboard or xclip, so Zellij's copy works unchanged.
 - **Linked:** everything except the macOS apps (AeroSpace, SketchyBar, borders, Karabiner, Leader Key, SketchyVim) and personal mail/calendar (aerc, khal, vdirsyncer), which stay off the Kali box. Bitwarden tools are macOS-only too (`stow_ignore` in the justfile, `os` in the mise config).
 - **Kept from Kali:** `~/.profile`, `~/.zprofile`, `~/.bashrc`, the desktop and QTerminal. Kali's default `~/.zshrc` is moved to `~/.dotfiles-backup/<date>/`. Don't use kali-tweaks' shell/prompt settings: they edit `~/.zshrc`, which is now this repo's file.
