@@ -24,7 +24,22 @@ _cached_init() {
 _cached_init zoxide zoxide init zsh
 
 # Starship prompt
-_cached_init starship starship init zsh
+# Workaround (2026-12-29): Kali's zsh 5.9.2-2+b1 was built against glibc 2.44
+# while libc6 is still 2.43, so zsh/mathfunc can't load and starship's int()
+# fails on every prompt. While that's so, skip starship's mathfunc load and
+# time with an integer variable instead. Inert once mathfunc loads; delete then.
+if zmodload zsh/mathfunc 2>/dev/null; then
+    _cached_init starship starship init zsh
+else
+    zmodload() { [[ $* == zsh/mathfunc ]] || builtin zmodload "$@" }
+    _cached_init starship starship init zsh
+    unfunction zmodload
+    __starship_get_time() {
+        local -i ms
+        (( ms = EPOCHREALTIME * 1000 ))
+        STARSHIP_CAPTURED_TIME=$ms
+    }
+fi
 
 # fzf key bindings: Ctrl-T files, Alt-C directories (Ctrl-R is atuin's, below)
 # fd instead of find: faster, skips .git and whatever .gitignore lists, but
