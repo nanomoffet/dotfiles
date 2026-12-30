@@ -284,7 +284,7 @@ The same repo sets up Kali (rolling): `./setup-kali.sh` (`--dry-run` to preview,
 - **Shell:** the same zsh config; `00-platform.zsh` sets the plugin paths per OS and keeps Kali's command-not-found and coloured `ip`/`diff`. Debian names are shimmed in `~/.local/bin` (`bat` → `batcat`, `fd` → `fdfind`), and `pbcopy`/`pbpaste` use wl-clipboard or xclip, so Zellij's copy works unchanged.
 - **Linked:** everything except the macOS apps (AeroSpace, SketchyBar, borders, Karabiner, Leader Key, SketchyVim) and personal mail/calendar (aerc, khal, vdirsyncer), which stay off the Kali box. Bitwarden tools are macOS-only too (`stow_ignore` in the justfile, `os` in the mise config).
 - **Kept from Kali:** `~/.profile`, `~/.zprofile`, `~/.bashrc`, the desktop and QTerminal. Kali's default `~/.zshrc` is moved to `~/.dotfiles-backup/<date>/`. Don't use kali-tweaks' shell/prompt settings: they edit `~/.zshrc`, which is now this repo's file.
-- **Terminal:** set QTerminal's font to Fira Code (apt); icons come from the Nerd Font symbols that `setup-kali.sh` installs (checksum-verified). Ghostty's config also works on Linux if you install Ghostty (Kali doesn't package it).
+- **Terminal:** set QTerminal's font to Fira Code (apt); icons come from the Nerd Font symbols that `setup-kali.sh` installs (checksum-verified). Kali doesn't package Ghostty: `--ghostty` builds it from Ghostty's signed release tarball (minisign-verified) into `~/.local`, using Kali's GTK libraries and the Zig version the release names (from mise). The same `~/.config/ghostty` config is used; the `macos-*` lines and the global quick-terminal hotkey don't apply on Linux. To update, change `ghostty_version` in `setup-kali.sh` to match the Mac and run it again with `--ghostty`.
 - **Zellij** starts automatically in local terminals, not over SSH.
 
 ### Kali desktop (`./setup-kali.sh --desktop`)
@@ -298,7 +298,7 @@ Kali's own i3 desktop (`kali-desktop-i3`), configured as the Linux counterpart o
 | JankyBorders | i3 border colors + picom rounded corners and shadows | `.config/picom/picom.conf` |
 | Leader Key | i3 leader mode: Super+Space (or Hyper+Space), then `t` terminal, `f` Firefox, `a` apps, `o` folders, `s` screenshots, `r` reload | `.config/i3/config` |
 | Alfred | rofi: Super+D apps, Super+Tab windows | `.config/rofi/` |
-| Ghostty + quick terminal | kitty (Tokyo Night, Fira Code); drop-down kitty on Super+` / Hyper+` | `.config/kitty/kitty.conf` |
+| Ghostty + quick terminal | Ghostty if built with `--ghostty`, otherwise kitty (Tokyo Night, Fira Code); drop-down kitty on Super+` / Hyper+` | `.config/kitty/kitty.conf`, `.config/i3/scripts/terminal.sh` |
 | Notifications | dunst | `.config/dunst/dunstrc` |
 | Karabiner | keyd (`--keyd`): Caps Lock taps Escape, holds Hyper | `etc/keyd/default.conf` → `/etc/keyd/` |
 

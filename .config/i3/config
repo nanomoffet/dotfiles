@@ -17,11 +17,12 @@
 #   Hyper+` quick terminal              Hyper+` or Super+`
 #   Hyper+Space Leader Key              Hyper+Space or Super+Space → leader mode
 #   (Super+Ctrl+Space toggles focus between tiled and floating windows)
-#   Cmd+Space Alfred                    Super+D (rofi)
+#   Alt+Space Alfred                    Super+D (rofi)
 
 set $mod Mod4
 set $hyper Mod1+Mod4+Control+Shift
-set $term kitty
+# Ghostty if built with setup-kali.sh --ghostty, otherwise kitty
+set $term ~/.config/i3/scripts/terminal.sh
 font pango:Fira Code 10
 
 # ─── Workspaces (same names as AeroSpace) ────────────────────────────────────

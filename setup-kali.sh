@@ -2,13 +2,16 @@
 # setup-kali.sh: set up these dotfiles on Kali Linux (rolling).
 #
 #   ./setup-kali.sh [--yes] [--dry-run] [--skip-upgrade] [--no-languages]
-#                   [--desktop] [--keyd]
+#                   [--desktop] [--keyd] [--ghostty]
 #
 #   --desktop  also install Kali's i3 desktop (kali-desktop-i3) with this
 #              repo's i3/Polybar/picom/rofi/dunst/kitty configs: the Linux
 #              counterpart of AeroSpace + SketchyBar. Xfce stays as a session.
 #   --keyd     Caps Lock = Escape (tap) / Hyper (hold), like Karabiner: a
 #              system service, installed to /etc/keyd/default.conf.
+#   --ghostty  build Ghostty (not packaged by Kali) from its signed release
+#              tarball into ~/.local, with Kali's GTK libraries and the Zig
+#              version the release asks for (from mise). Takes a few minutes.
 #
 # Mirrors the macOS setup where that makes sense on Kali:
 #   - Tools Kali packages come from apt (Kali's repos only: no Debian/Ubuntu
@@ -25,7 +28,7 @@ set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-YES=false DRY_RUN=false SKIP_UPGRADE=false NO_LANGUAGES=false DESKTOP=false KEYD=false
+YES=false DRY_RUN=false SKIP_UPGRADE=false NO_LANGUAGES=false DESKTOP=false KEYD=false GHOSTTY=false
 for arg in "$@"; do
   case "$arg" in
   --yes | -y) YES=true ;;
@@ -34,6 +37,7 @@ for arg in "$@"; do
   --no-languages) NO_LANGUAGES=true ;;
   --desktop) DESKTOP=true ;;
   --keyd) KEYD=true ;;
+  --ghostty) GHOSTTY=true ;;
   -h | --help) sed -n '2,/^# Run it/p' "$0"; exit 0 ;;
   *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
@@ -41,6 +45,8 @@ done
 
 ok=() skipped=() failed=()
 run() { if $DRY_RUN; then echo "  [dry-run] $*"; else "$@"; fi; }
+# when FLAG TEXT: print TEXT if FLAG is true; always succeeds (safe under set -e)
+when() { if "$1"; then printf '%s' "$2"; fi; }
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 confirm() { # confirm "question" → true for yes (default no)
   $YES && return 0
@@ -77,6 +83,12 @@ APT_PACKAGES=(
 # flameshot, betterlockscreen, LightDM…) plus what this repo's configs use
 $DESKTOP && APT_PACKAGES+=(kali-desktop-i3 autotiling dunst lxpolkit pulseaudio-utils)
 $KEYD && APT_PACKAGES+=(keyd)
+# --ghostty: build dependencies from Ghostty's docs (Debian section)
+if $GHOSTTY; then
+  APT_PACKAGES+=(libgtk-4-dev libgtk4-layer-shell-dev libadwaita-1-dev gettext libxml2-utils pkgconf minisign)
+  # Needed on Debian testing/unstable (Kali's base) for x86-64 builds only
+  [[ $(dpkg --print-architecture) == amd64 ]] && APT_PACKAGES+=(gcc-multilib)
+fi
 
 step "apt: update$($SKIP_UPGRADE || echo ', full-upgrade'), install ${#APT_PACKAGES[@]} packages"
 run sudo apt-get update
@@ -88,7 +100,7 @@ if ! $SKIP_UPGRADE; then
     skipped+=("apt full-upgrade")
   fi
 fi
-if run sudo apt-get install -y "${APT_PACKAGES[@]}"; then ok+=("apt packages$($DESKTOP && echo ' + i3 desktop')"); else failed+=("apt packages"); fi
+if run sudo apt-get install -y "${APT_PACKAGES[@]}"; then ok+=("apt packages$(when $DESKTOP ' + i3 desktop')"); else failed+=("apt packages"); fi
 
 # ─── Claude Code (Anthropic's signed apt repo, stable channel) ───────────────
 # Same channel as the claude-code Homebrew cask on macOS. Updates arrive with
@@ -206,7 +218,53 @@ if ! command -v mise >/dev/null; then
 fi
 if $NO_LANGUAGES; then export MISE_DISABLE_TOOLS=node,python,go; fi
 # Tools marked os = ["macos"] in .config/mise/config.toml come from apt here
-if run mise install --yes; then ok+=("mise tools$($NO_LANGUAGES && echo ' (no languages)')"); else failed+=("mise install"); fi
+if run mise install --yes; then ok+=("mise tools$(when $NO_LANGUAGES ' (no languages)')"); else failed+=("mise install"); fi
+
+# ─── Ghostty (--ghostty): signed source release, built into ~/.local ────────
+if $GHOSTTY; then
+  step "Ghostty (build from source)"
+  # Keep in step with the Ghostty version on the Mac (Homebrew cask)
+  ghostty_version=1.4.0
+  # Ghostty's release signing key, from ghostty.org/docs/install/build.
+  # A PUBLIC minisign key (verifies downloads), not a secret: hence gitleaks:allow
+  ghostty_key=RWQlAjJC23149WL2sEpT/l0QKy7hMIFhYdQOFy0Z7z7PbneUgvlsnYcV # gitleaks:allow
+  have=$("$HOME/.local/bin/ghostty" +version 2>/dev/null | awk '/^Ghostty /{print $2; exit}' || true)
+  mem_total_mb=$(($(awk '/^MemTotal:/{print $2}' /proc/meminfo) / 1024))
+  if [[ $have == "$ghostty_version" ]]; then
+    skipped+=("Ghostty $have (already built)")
+  elif ((mem_total_mb < 4000)); then
+    # Zig compiles each bundled C++ library in parallel; 2 GB runs out of memory
+    failed+=("Ghostty: building needs about 4 GB of RAM, this machine has ${mem_total_mb} MB (kitty stays the terminal)")
+  elif ! $DRY_RUN; then
+    tmp=$(mktemp -d)
+    url=https://release.files.ghostty.org/$ghostty_version/ghostty-$ghostty_version.tar.gz
+    if curl -fsSL -o "$tmp/src.tar.gz" "$url" && curl -fsSL -o "$tmp/src.tar.gz.minisig" "$url.minisig" &&
+      minisign -Vqm "$tmp/src.tar.gz" -P "$ghostty_key"; then
+      tar -xzf "$tmp/src.tar.gz" -C "$tmp"
+      src="$tmp/ghostty-$ghostty_version"
+      # Each Ghostty release builds with one Zig version: read it from the source.
+      # -Dversion-string: a tarball has no git history, so Ghostty would call
+      # itself 1.x.y-dev on the tip channel. -Dinstalled-exe-path: the desktop
+      # entry and D-Bus/systemd files must name ~/.local/bin/ghostty, which
+      # systemd doesn't search, or launching from rofi/the menu fails.
+      zig_version=$(sed -n 's/.*\.minimum_zig_version = "\(.*\)".*/\1/p' "$src/build.zig.zon")
+      # Parallel C++ compiles can exhaust RAM (the kernel then kills clang):
+      # one job per ~1.5 GB available, at most one per CPU
+      mem_kb=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo)
+      jobs=$((mem_kb / 1500000)); ((jobs < 1)) && jobs=1; ((jobs > $(nproc))) && jobs=$(nproc)
+      echo "  Zig $zig_version (mise), building Ghostty $ghostty_version with $jobs jobs…"
+      if (cd "$src" && mise exec "zig@$zig_version" -- zig build -j"$jobs" -p "$HOME/.local" -Doptimize=ReleaseFast \
+        -Dversion-string="$ghostty_version" -Dinstalled-exe-path="$HOME/.local/bin/ghostty"); then
+        ok+=("Ghostty $ghostty_version in ~/.local (Zig $zig_version)")
+      else
+        failed+=("Ghostty build (see the zig output above)")
+      fi
+    else
+      failed+=("Ghostty (download or signature check failed)")
+    fi
+    rm -rf "$tmp"
+  fi
+fi
 
 # ─── Post-install ─────────────────────────────────────────────────────────────
 step "Post-install"
@@ -224,8 +282,8 @@ fi
 # antidote plugins and build the init caches
 if run env ZELLIJ_NO_AUTOSTART=1 TERM=xterm-256color zsh -i -c exit >/dev/null 2>&1; then ok+=("zsh plugins and caches"); else failed+=("first zsh start (open a terminal to see why)"); fi
 # Kali's default shell is already zsh; only change it if it isn't
-zsh_path=$(command -v zsh)
-if [[ $(getent passwd "$USER" | cut -d: -f7) != "$zsh_path" ]]; then
+zsh_path=$(command -v zsh || true)
+if [[ -n $zsh_path && $(getent passwd "$USER" | cut -d: -f7) != "$zsh_path" ]]; then
   run chsh -s "$zsh_path" && ok+=("login shell: zsh")
 fi
 
