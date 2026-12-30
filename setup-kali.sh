@@ -216,6 +216,16 @@ if $KEYD; then
   fi
 fi
 
+# ─── Pointer speed (system-wide Xorg config, copied rather than linked) ─────
+if $DESKTOP; then
+  step "Pointer speed: TrackPoint and touchpad"
+  if run sudo install -D -m 644 -o root -g root "$DOTFILES_DIR/etc/X11/xorg.conf.d/40-pointer-speed.conf" /etc/X11/xorg.conf.d/40-pointer-speed.conf; then
+    ok+=("pointer speed (applies at next login)")
+  else
+    failed+=("pointer speed")
+  fi
+fi
+
 # ─── Debian name shims (in ~/.local/bin, which Kali's ~/.profile puts on PATH)
 step "Shims: bat, fd, pbcopy, pbpaste in ~/.local/bin"
 run mkdir -p "$HOME/.local/bin"
