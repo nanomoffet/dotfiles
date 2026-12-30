@@ -10,6 +10,7 @@
 ^/\.stow-local-ignore
 ^/README\.md
 ^/setup\.sh
+^/setup-kali\.sh
 ^/Brewfile.*
 ^/justfile
 ^/alfred

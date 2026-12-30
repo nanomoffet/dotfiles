@@ -1,0 +1,10 @@
+#!/bin/sh
+# pbpaste for Linux: clipboard to stdout (Wayland, then X11).
+if [ -n "$WAYLAND_DISPLAY" ] && command -v wl-paste >/dev/null 2>&1; then
+    exec wl-paste --no-newline
+elif [ -n "$DISPLAY" ] && command -v xclip >/dev/null 2>&1; then
+    exec xclip -selection clipboard -out
+else
+    echo "pbpaste: no Wayland or X11 display" >&2
+    exit 1
+fi

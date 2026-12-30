@@ -23,7 +23,7 @@ alias tree='eza --tree $eza_params'
 
 # Tools
 alias lzd='lazydocker'
-alias bd="/Applications/BetterDisplay.app/Contents/MacOS/BetterDisplay"
+[[ $DOT_OS == macos ]] && alias bd="/Applications/BetterDisplay.app/Contents/MacOS/BetterDisplay"
 
 # Mise shortcuts
 alias m='mise'

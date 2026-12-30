@@ -275,6 +275,17 @@ Claude, Figma, Firefox, Google Chrome, Microsoft Edge, Slack, Microsoft Teams, Z
 - **Proton Mail Bridge** (Brewfile) is required for Proton in any desktop client (paid Proton plan). Sign in to Bridge once; it then serves each Proton account on `127.0.0.1` (IMAP 1143, SMTP 1025, STARTTLS) with its own generated password. Let it install its certificate in the Keychain when it asks.
 - **aerc** (terminal) reads the same accounts. Gmail uses app passwords, Proton uses Bridge's passwords, all in the Keychain; see `.config/aerc/accounts.conf` (local only).
 
+## Kali Linux
+
+The same repo sets up Kali (rolling): `./setup-kali.sh` (`--dry-run` to preview, `--yes` for no prompts, `--no-languages` to skip Node/Python/Go). Run it as your normal user; it uses sudo only for apt.
+
+- **Packages:** tools Kali packages come from **apt** (Kali's repos only: no Debian/Ubuntu repos or PPAs), so `sudo apt update && sudo apt full-upgrade` keeps them patched. Tools Kali doesn't package (starship, atuin, zellij, yazi, gh, uv, hyperfine, yq…) come from **mise**, per user. In `.config/mise/config.toml`, `os = ["macos"]` marks the tools apt provides on Kali.
+- **Shell:** the same zsh config; `00-platform.zsh` sets the plugin paths per OS and keeps Kali's command-not-found and coloured `ip`/`diff`. Debian names are shimmed in `~/.local/bin` (`bat` → `batcat`, `fd` → `fdfind`), and `pbcopy`/`pbpaste` use wl-clipboard or xclip, so Zellij's copy works unchanged.
+- **Linked:** everything except the macOS apps (AeroSpace, SketchyBar, borders, Karabiner, Leader Key, SketchyVim) and personal mail/calendar (aerc, khal, vdirsyncer), which stay off the Kali box. Bitwarden tools are macOS-only too (`stow_ignore` in the justfile, `os` in the mise config).
+- **Kept from Kali:** `~/.profile`, `~/.zprofile`, `~/.bashrc`, the desktop and QTerminal. Kali's default `~/.zshrc` is moved to `~/.dotfiles-backup/<date>/`. Don't use kali-tweaks' shell/prompt settings: they edit `~/.zshrc`, which is now this repo's file.
+- **Terminal:** set QTerminal's font to Fira Code (apt); icons come from the Nerd Font symbols that `setup-kali.sh` installs (checksum-verified). Ghostty's config also works on Linux if you install Ghostty (Kali doesn't package it).
+- **Zellij** starts automatically in local terminals, not over SSH.
+
 ## Conventions
 
 - **Secrets never go in this repo.** Tokens come from keychains (`gh auth token`) or are entered at setup time.

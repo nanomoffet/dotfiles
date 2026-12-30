@@ -47,7 +47,8 @@ _cached_init atuin atuin init zsh --disable-up-arrow
 # attached to (e.g. one left by closing a window), else start a new one.
 # Every terminal used to start a new session, and they piled up. (Zellij's
 # own ZELLIJ_AUTO_ATTACH can't choose when several sessions are running.)
-if [[ -z "$ZELLIJ" && -z "$INTELLIJ_ENVIRONMENT_READER" && -z "$ZELLIJ_NO_AUTOSTART" ]] && (( $+commands[zellij] )); then
+# Not over SSH: a remote login gets a plain shell (start zellij by hand).
+if [[ -z "$ZELLIJ" && -z "$INTELLIJ_ENVIRONMENT_READER" && -z "$ZELLIJ_NO_AUTOSTART" && -z "$SSH_CONNECTION" ]] && (( $+commands[zellij] )); then
     _zellij_autostart() {
         local s clients target
         local -a lines
@@ -113,26 +114,29 @@ function y() {
 	rm -f -- "$tmp"
 }
 
-# Completions first: generating them runs the real bws, before the wrapper
-# below takes the name.
-_cached_init bws-completions bws completions zsh
+# bws (Bitwarden Secrets Manager): macOS only, its token is in the Keychain.
+if [[ $DOT_OS == macos ]]; then
+    # Completions first: generating them runs the real bws, before the wrapper
+    # below takes the name.
+    _cached_init bws-completions bws completions zsh
 
-# Bitwarden Secrets Manager CLI. The access token lives in the macOS Keychain
-# (never in a file or exported into every shell) and is handed to bws only
-# for the command being run. Store or replace it, in a normal shell:
-#   security add-generic-password -U -a "$USER" -s bws-access-token -w
-# (it asks for the token, so it never lands in shell history)
-bws() {
-    local token=${BWS_ACCESS_TOKEN:-$(security find-generic-password -a "$USER" -s bws-access-token -w 2>/dev/null)}
-    if [[ -n $token ]]; then
-        BWS_ACCESS_TOKEN=$token command bws "$@"
-        return
-    fi
-    # No token: --help, --version and the like still work; anything else
-    # fails in bws, so say where the token goes.
-    command bws "$@" && return
-    local rc=$?
-    print -u2 'bws: no access token in the Keychain. Add it with:'
-    print -u2 '  security add-generic-password -U -a "$USER" -s bws-access-token -w'
-    return $rc
-}
+    # Bitwarden Secrets Manager CLI. The access token lives in the macOS Keychain
+    # (never in a file or exported into every shell) and is handed to bws only
+    # for the command being run. Store or replace it, in a normal shell:
+    #   security add-generic-password -U -a "$USER" -s bws-access-token -w
+    # (it asks for the token, so it never lands in shell history)
+    bws() {
+        local token=${BWS_ACCESS_TOKEN:-$(security find-generic-password -a "$USER" -s bws-access-token -w 2>/dev/null)}
+        if [[ -n $token ]]; then
+            BWS_ACCESS_TOKEN=$token command bws "$@"
+            return
+        fi
+        # No token: --help, --version and the like still work; anything else
+        # fails in bws, so say where the token goes.
+        command bws "$@" && return
+        local rc=$?
+        print -u2 'bws: no access token in the Keychain. Add it with:'
+        print -u2 '  security add-generic-password -U -a "$USER" -s bws-access-token -w'
+        return $rc
+    }
+fi

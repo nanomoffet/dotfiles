@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# setup-kali.sh: set up these dotfiles on Kali Linux (rolling).
+#
+#   ./setup-kali.sh [--yes] [--dry-run] [--skip-upgrade] [--no-languages]
+#
+# Mirrors the macOS setup where that makes sense on Kali:
+#   - Tools Kali packages come from apt (Kali's repos only: no Debian/Ubuntu
+#     repos, no PPAs), so `sudo apt update && sudo apt full-upgrade` keeps
+#     them patched.
+#   - Tools Kali doesn't package (starship, atuin, zellij, yazi, gh, uv, ...)
+#     come from mise, installed per user in ~/.local, without root.
+#   - Configs are linked with GNU Stow, minus the macOS-only ones and the
+#     personal mail/calendar configs (see `stow_ignore` in the justfile).
+# Run it as your normal user; it uses sudo only for apt (and chsh if needed).
+set -euo pipefail
+
+DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+YES=false DRY_RUN=false SKIP_UPGRADE=false NO_LANGUAGES=false
+for arg in "$@"; do
+  case "$arg" in
+  --yes | -y) YES=true ;;
+  --dry-run) DRY_RUN=true ;;
+  --skip-upgrade) SKIP_UPGRADE=true ;;
+  --no-languages) NO_LANGUAGES=true ;;
+  -h | --help) sed -n '2,15p' "$0"; exit 0 ;;
+  *) echo "Unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
+
+ok=() skipped=() failed=()
+run() { if $DRY_RUN; then echo "  [dry-run] $*"; else "$@"; fi; }
+step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+confirm() { # confirm "question" → true for yes (default no)
+  $YES && return 0
+  local reply; read -r -p "$1 [y/N] " reply; [[ $reply =~ ^[Yy]$ ]]
+}
+
+# ─── Preflight ────────────────────────────────────────────────────────────────
+if [[ $EUID -eq 0 ]]; then
+  echo "Run this as your normal user, not root: it uses sudo for apt, and" >&2
+  echo "everything else (configs, mise tools, fonts) belongs to your user." >&2
+  exit 1
+fi
+. /etc/os-release
+if [[ ${ID:-} != kali ]]; then
+  echo "This is ${PRETTY_NAME:-an unknown OS}, not Kali." >&2
+  confirm "Continue anyway (Debian-based systems mostly work)?" || exit 1
+fi
+
+# ─── apt: Kali-packaged tools ─────────────────────────────────────────────────
+# Names are Kali/Debian's: bat runs as batcat, fd as fdfind (linked below).
+APT_PACKAGES=(
+  # base
+  zsh git stow just curl ca-certificates unzip fontconfig build-essential
+  command-not-found gitleaks
+  # zsh plugins (fzf-tab isn't packaged: cloned below)
+  zsh-antidote zsh-autosuggestions zsh-syntax-highlighting
+  # CLI tools (macOS gets these from mise or Homebrew)
+  fzf bat fd-find eza ripgrep zoxide git-delta btop jq sd duf du-dust glow
+  lazygit neovim tree-sitter-cli
+  # clipboard for the pbcopy/pbpaste shims, and fonts
+  xclip wl-clipboard fonts-firacode
+)
+
+step "apt: update$($SKIP_UPGRADE || echo ', full-upgrade'), install ${#APT_PACKAGES[@]} packages"
+run sudo apt-get update
+if ! $SKIP_UPGRADE; then
+  # Kali is rolling: install onto an up-to-date system, never a stale one.
+  if confirm "Run 'sudo apt full-upgrade' first (recommended on Kali)?"; then
+    run sudo apt-get full-upgrade -y
+  else
+    skipped+=("apt full-upgrade")
+  fi
+fi
+if run sudo apt-get install -y "${APT_PACKAGES[@]}"; then ok+=("apt packages"); else failed+=("apt packages"); fi
+
+# ─── Debian name shims (in ~/.local/bin, which Kali's ~/.profile puts on PATH)
+step "Shims: bat, fd, pbcopy, pbpaste in ~/.local/bin"
+run mkdir -p "$HOME/.local/bin"
+run ln -sfn /usr/bin/batcat "$HOME/.local/bin/bat"
+run ln -sfn /usr/bin/fdfind "$HOME/.local/bin/fd"
+run ln -sfn "$DOTFILES_DIR/.scripts/linux/pbcopy" "$HOME/.local/bin/pbcopy"
+run ln -sfn "$DOTFILES_DIR/.scripts/linux/pbpaste" "$HOME/.local/bin/pbpaste"
+ok+=("shims")
+
+# ─── Link configs (back up whatever is in the way first) ─────────────────────
+step "Link configs with Stow"
+backup="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+# The skipped list must match stow_ignore in the justfile
+skip_re='^(aerospace|sketchybar|borders|karabiner|leader-key|svim|aerc|khal|vdirsyncer)$'
+targets=(.zshrc .zshenv .gitconfig .scripts)
+for d in "$DOTFILES_DIR"/.config/*; do
+  name=$(basename "$d"); [[ $name =~ $skip_re ]] || targets+=(".config/$name")
+done
+for t in "${targets[@]}"; do
+  # A real file or folder (e.g. Kali's default ~/.zshrc) blocks Stow: move it aside.
+  if [[ -e $HOME/$t && ! -L $HOME/$t ]]; then
+    run mkdir -p "$backup/$(dirname "$t")"
+    run mv "$HOME/$t" "$backup/$t"
+    echo "  moved ~/$t to $backup/$t"
+  fi
+done
+if (cd "$DOTFILES_DIR" && run just link); then ok+=("configs linked"); else failed+=("stow (run: just link)"); fi
+[[ -d $backup ]] && ok+=("old files backed up in $backup")
+
+# ─── fzf-tab (pinned, same version as Homebrew's on macOS) ───────────────────
+step "fzf-tab"
+fzf_tab="${XDG_DATA_HOME:-$HOME/.local/share}/fzf-tab"
+if [[ -d $fzf_tab/.git ]]; then
+  skipped+=("fzf-tab (already cloned)")
+elif run git clone --quiet --depth 1 --branch v1.3.0 https://github.com/Aloxaf/fzf-tab "$fzf_tab"; then
+  ok+=("fzf-tab v1.3.0")
+else
+  failed+=("fzf-tab")
+fi
+
+# ─── Nerd Font symbols (Fira Code from apt + icons, checksum-verified) ───────
+step "Nerd Font symbols"
+font_dir="$HOME/.local/share/fonts/NerdFontsSymbolsOnly"
+if fc-list 2>/dev/null | grep -q "Symbols Nerd Font"; then
+  skipped+=("Nerd Font symbols (installed)")
+elif ! $DRY_RUN; then
+  tmp=$(mktemp -d)
+  base=https://github.com/ryanoasis/nerd-fonts/releases/latest/download
+  if curl -fsSL -o "$tmp/NerdFontsSymbolsOnly.zip" "$base/NerdFontsSymbolsOnly.zip" &&
+    curl -fsSL -o "$tmp/SHA-256.txt" "$base/SHA-256.txt" &&
+    (cd "$tmp" && grep ' NerdFontsSymbolsOnly.zip$' SHA-256.txt | sha256sum -c --quiet -); then
+    mkdir -p "$font_dir"
+    unzip -oq "$tmp/NerdFontsSymbolsOnly.zip" -d "$font_dir"
+    fc-cache -f "$font_dir" >/dev/null
+    ok+=("Nerd Font symbols")
+  else
+    failed+=("Nerd Font symbols (download or checksum failed)")
+  fi
+  rm -rf "$tmp"
+fi
+
+# ─── mise: tools Kali doesn't package ────────────────────────────────────────
+step "mise"
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v mise >/dev/null; then
+  # mise's official installer: one binary into ~/.local/bin, no root
+  if ! $DRY_RUN; then
+    tmp=$(mktemp)
+    curl -fsSL https://mise.run -o "$tmp" && sh "$tmp" && rm -f "$tmp"
+  fi
+fi
+if $NO_LANGUAGES; then export MISE_DISABLE_TOOLS=node,python,go; fi
+# Tools marked os = ["macos"] in .config/mise/config.toml come from apt here
+if run mise install --yes; then ok+=("mise tools$($NO_LANGUAGES && echo ' (no languages)')"); else failed+=("mise install"); fi
+
+# ─── Post-install ─────────────────────────────────────────────────────────────
+step "Post-install"
+# bat's Tokyo Night theme (bat and delta read the cache)
+run batcat cache --build >/dev/null && ok+=("bat theme cache")
+# Secret scanning before every commit in this repo
+run git -C "$DOTFILES_DIR" config core.hooksPath .githooks && ok+=("gitleaks pre-commit hook")
+# Neovim plugins at the versions in lazy-lock.json
+if confirm "Install Neovim plugins now (downloads ~60 plugins)?"; then
+  if (cd "$DOTFILES_DIR" && run just nvim-restore); then ok+=("Neovim plugins"); else failed+=("Neovim plugins (run: just nvim-restore)"); fi
+else
+  skipped+=("Neovim plugins (later: just nvim-restore)")
+fi
+# Start zsh once, so the first real terminal doesn't stop to clone the
+# antidote plugins and build the init caches
+if run env ZELLIJ_NO_AUTOSTART=1 TERM=xterm-256color zsh -i -c exit >/dev/null 2>&1; then ok+=("zsh plugins and caches"); else failed+=("first zsh start (open a terminal to see why)"); fi
+# Kali's default shell is already zsh; only change it if it isn't
+zsh_path=$(command -v zsh)
+if [[ $(getent passwd "$USER" | cut -d: -f7) != "$zsh_path" ]]; then
+  run chsh -s "$zsh_path" && ok+=("login shell: zsh")
+fi
+
+# ─── Summary ──────────────────────────────────────────────────────────────────
+step "Done"
+for x in "${ok[@]}"; do printf '  \033[32m✓\033[0m %s\n' "$x"; done
+for x in "${skipped[@]}"; do printf '  \033[33m–\033[0m %s\n' "$x"; done
+for x in "${failed[@]}"; do printf '  \033[31m✗\033[0m %s\n' "$x"; done
+cat <<'EOF'
+
+Next:
+  - Open a new terminal (or `exec zsh`).
+  - Terminal font: set QTerminal (or your terminal) to "Fira Code"; icons come
+    from the Nerd Font symbols, through font fallback.
+  - Don't use kali-tweaks' shell/prompt settings: they edit ~/.zshrc, which is
+    now this repo's file.
+  - Keep Kali patched: sudo apt update && sudo apt full-upgrade
+EOF
+[[ ${#failed[@]} -eq 0 ]]

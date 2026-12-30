@@ -1,34 +1,43 @@
 [tools]
+# One file for macOS and Kali. os = ["macos"]: on Kali the tool comes from
+# apt instead (Kali-packaged, security updates via apt full-upgrade).
+# os = ["linux"]: Homebrew provides it on macOS, Kali doesn't package it.
+# bitwarden / bws: macOS only, personal secrets stay off the Kali box.
 # Languages and Neovim are pinned to a minor version (patch updates only),
 # so a major upgrade never arrives unannounced. Bump them on purpose.
 awscli = "latest"
-bat = "latest"
-bat-extras = "latest"
-bitwarden = "latest"
-bitwarden-secrets-manager = "latest"  # `bws`: Bitwarden Secrets Manager CLI
+bat = { version = "latest", os = ["macos"] }
+bat-extras = { version = "latest", os = ["macos"] }
+bitwarden = { version = "latest", os = ["macos"] }
+bitwarden-secrets-manager = { version = "latest", os = ["macos"] }  # `bws`: Bitwarden Secrets Manager CLI
 changie = "latest"
-duf = "latest"
-dust = "latest"
-eza = "latest"
-fd = "latest"
-fzf = "latest"
+duf = { version = "latest", os = ["macos"] }
+dust = { version = "latest", os = ["macos"] }
+eza = { version = "latest", os = ["macos"] }
+fd = { version = "latest", os = ["macos"] }
+fzf = { version = "latest", os = ["macos"] }
 gh = "latest"
 go = "1.27"
 hurl = "latest"
 hyperfine = "latest"
-jq = "latest"
+jq = { version = "latest", os = ["macos"] }
 lazydocker = "latest"
-lazygit = "latest"
-neovim = "0.12"
+lazygit = { version = "latest", os = ["macos"] }
+neovim = { version = "0.12", os = ["macos"] }
 node = "24"
 python = "3.14"
-ripgrep = "latest"
-sd = "latest"
+ripgrep = { version = "latest", os = ["macos"] }
+sd = { version = "latest", os = ["macos"] }
 starship = "latest"
 usage = "latest"
 uv = "latest"
 yazi = "latest"
-zoxide = "latest"
+zoxide = { version = "latest", os = ["macos"] }
+
+# Not packaged by Kali (Homebrew installs them on macOS)
+atuin = { version = "latest", os = ["linux"] }
+zellij = { version = "latest", os = ["linux"] }
+yq = { version = "latest", os = ["linux"] }
 
 [settings]
 experimental = true

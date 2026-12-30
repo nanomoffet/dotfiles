@@ -22,7 +22,7 @@ autoload -Uz compinit
 }
 
 # fzf-tab (fuzzy Tab completion; must load after compinit)
-[[ -f /opt/homebrew/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh ]] && source /opt/homebrew/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh
+[[ -f $_zsh_fzf_tab ]] && source $_zsh_fzf_tab   # path per OS: 00-platform.zsh
 
 # fzf-tab previews: folder contents for cd/zoxide/eza, file contents for
 # editors and pagers, the full command for kill. `<` and `>` switch groups.

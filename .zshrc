@@ -1,6 +1,7 @@
 # ─── ZSH Configuration Loader ────────────────────────────────────────────────
 # All configuration is split into modular files under ~/.config/zsh/config.d/
 # Files are sourced in alphabetical order (use numeric prefixes to control order):
+#   00-platform.zsh    - macOS or Linux: plugin paths, Kali defaults
 #   01-core.zsh        - Shell options, history
 #   02-variables.zsh   - Environment variables, PATH
 #   03-plugins.zsh     - Plugins via antidote (incl. Oh My Zsh lib + plugins)

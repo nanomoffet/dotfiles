@@ -1,0 +1,12 @@
+#!/bin/sh
+# pbcopy for Linux: stdin to the clipboard, so configs that call pbcopy
+# (Zellij's copy_command, scripts) work unchanged. setup-kali.sh links it
+# into ~/.local/bin. Wayland, then X11, then OSC 52 (SSH, no display).
+if [ -n "$WAYLAND_DISPLAY" ] && command -v wl-copy >/dev/null 2>&1; then
+    exec wl-copy
+elif [ -n "$DISPLAY" ] && command -v xclip >/dev/null 2>&1; then
+    exec xclip -selection clipboard -in
+else
+    # OSC 52: the terminal (or the SSH client's terminal) sets its clipboard
+    printf '\033]52;c;%s\a' "$(base64 | tr -d '\n')"
+fi

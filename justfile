@@ -1,4 +1,8 @@
 # Dotfiles helpers. Run `just` in ~/dotfiles to list them.
+# Works on macOS and Kali: on Linux, the macOS-only configs below aren't linked.
+
+# Not linked on Linux: macOS apps, and personal mail/calendar (kept off Kali)
+stow_ignore := if os() == "linux" { `for x in aerospace sketchybar borders karabiner leader-key svim aerc khal vdirsyncer; do printf -- "--ignore=%s " "$x"; done` } else { "" }
 # Every config lives in this repo; ~/.config/<app> is a symlink to it (GNU Stow).
 
 # List the recipes
@@ -10,7 +14,7 @@ check:
     #!/usr/bin/env bash
     set -u
     cd "{{justfile_directory()}}"
-    plan=$(stow -n -v -d . -t ~ . 2>&1 | grep -v "simulation mode")
+    plan=$(stow -n -v -d . -t ~ {{stow_ignore}} . 2>&1 | grep -v "simulation mode")
     if [ -z "$plan" ]; then echo "✓ every config is linked"; else echo "$plan"; echo "✗ fix with: just link"; fi
     broken=$(find ~ ~/.config -maxdepth 1 -type l ! -exec test -e {} \; -print)
     if [ -z "$broken" ]; then echo "✓ no broken links in ~ or ~/.config"; else echo "✗ broken links:"; echo "$broken"; fi
@@ -19,9 +23,9 @@ check:
 
 # Re-create the links (after a pull adds a config, or a link was deleted)
 link:
-    stow --restow -v -d "{{justfile_directory()}}" -t ~ .
+    stow --restow -v -d "{{justfile_directory()}}" -t ~ {{stow_ignore}} .
     @# aerc on macOS reads ~/Library/Preferences/aerc, not ~/.config/aerc
-    @[ -e ~/Library/Preferences/aerc ] || ln -sv ~/.config/aerc ~/Library/Preferences/aerc
+    @if [ "{{os()}}" = macos ] && [ ! -e ~/Library/Preferences/aerc ]; then ln -sv ~/.config/aerc ~/Library/Preferences/aerc; fi
 
 # Start tracking an app's config: moves ~/.config/NAME into the repo and links it back
 adopt name:
