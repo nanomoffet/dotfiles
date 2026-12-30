@@ -530,6 +530,12 @@ else
   diag_fail "stow failed — run: cd $DOTFILES_DIR && stow -v ."
 fi
 
+# aerc on macOS reads ~/Library/Preferences/aerc, not ~/.config/aerc.
+# (accounts.conf there is local only: it's gitignored, the repo is public.)
+if [ ! -e "$HOME/Library/Preferences/aerc" ]; then
+  run_cmd ln -s "$HOME/.config/aerc" "$HOME/Library/Preferences/aerc"
+fi
+
 # Helper: copy a file or folder into place (used where a symlink won't do).
 copy_item() {
   local src="$1" dest="$2"

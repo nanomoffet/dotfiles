@@ -184,8 +184,14 @@ run = ['move-node-to-workspace 2_web']
 
 ## mail
 [[on-window-detected]]
-if.app-id = 'it.bloop.airmail2'
+# Mailspring: Gmail and Proton (through Proton Mail Bridge) in one inbox
+if.app-id = 'com.mailspring.mailspring'
 run = ['move-node-to-workspace 3_mail']
+
+# Proton Mail Bridge's settings window: float, don't tile
+[[on-window-detected]]
+if.app-id = 'com.protonmail.bridge'
+run = ['layout floating']
 
 [[on-window-detected]]
 if.app-id = 'com.apple.mail'

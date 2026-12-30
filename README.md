@@ -79,14 +79,14 @@ What it does, in order:
 
 | Keys | Action |
 |---|---|
-| ⌥ H/J/K/L | Focus left/down/up/right |
+| ⌃⌘ H/J/K/L | Focus left/down/up/right (not ⌥: those keys belong to Zellij) |
 | ⌥⇧ H/J/K/L | Move window |
 | ⌥⌘ H/J/K/L | Join with the neighbouring window |
 | ⌃⌥ H/J/K/L | Resize |
 | ⌥ 1–7 | Switch workspace: 1 dev, 2 web, 3 mail, 4 docs, 5 slack, 6 teams, 7 call |
 | ⌥⇧ 1–7 | Send window to workspace and follow it |
 | ⌥ X | Previous workspace |
-| ⌥ F / ⌥⇧ F | Fullscreen / macOS native fullscreen |
+| ⌃⌘ F / ⌥⇧ F | Fullscreen / macOS native fullscreen |
 | ⌥⇧ Space | Toggle floating/tiling |
 | ⌃⌥ A / ⌃⌥ D | Accordion / tiles layout |
 | ⌥⌘ Enter / ⌥⌘ Space | Open Ghostty / Finder |
@@ -140,6 +140,7 @@ Where things come from:
 | ast-grep | Structural code search and rewrite | `sg -p 'console.log($A)'` |
 | sd | Simple find & replace | `sd old new file` |
 | yazi | Terminal file manager | `yazi` |
+| aerc | Terminal email: Gmail, and Proton through Proton Mail Bridge; Tokyo Night styleset | `aerc`; accounts in `.config/aerc/accounts.conf` (local only), app passwords in the Keychain (`aerc-gmail`) |
 | broot | Tree navigator | `br` |
 | jq, yq | JSON / YAML processing | `jq .key`, `yq .key file.yaml` |
 | jless | Interactive JSON viewer | `jless file.json`, `curl … \| jless` |
@@ -267,6 +268,12 @@ Install these from Setapp; they aren't in the Brewfile. `setup.sh` applies their
 ## Other apps (installed manually)
 
 Claude, Figma, Firefox, Google Chrome, Microsoft Edge, Slack, Microsoft Teams, Zoom, Postman, Scrivener, Logos and Bible Study, Moonlight, Razer Synapse, Steam, CurseForge and Minecraft. Firefox, Postman and Leader Key come from the Brewfile; the rest are installed from their own sites or the App Store.
+
+## Mail
+
+- **Mailspring** (Brewfile) is the mail app: both Gmail accounts plus Proton, in one inbox, on AeroSpace workspace 3.
+- **Proton Mail Bridge** (Brewfile) is required for Proton in any desktop client (paid Proton plan). Sign in to Bridge once; it then serves each Proton account on `127.0.0.1` (IMAP 1143, SMTP 1025, STARTTLS) with its own generated password. Let it install its certificate in the Keychain when it asks.
+- **aerc** (terminal) reads the same accounts. Gmail uses app passwords, Proton uses Bridge's passwords, all in the Keychain; see `.config/aerc/accounts.conf` (local only).
 
 ## Conventions
 

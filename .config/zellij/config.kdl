@@ -92,7 +92,7 @@ plugins {
         // Allowlist: lock only for these programs (0.3's default would lock
         // for everything except shells). Matched against the executable name
         // and the full command line.
-        lock_regex "^(nvim|vim|git|fzf|zoxide|atuin)$"
+        lock_regex "^(nvim|vim|git|fzf|zoxide|atuin|aerc)$"
         // Since 0.3 a mode set by hand (e.g. Ctrl g) sticks until the command
         // or the focused pane changes, so the old reaction_seconds "1.0"
         // workaround for the re-lock race is gone (0.3 removed the option).

@@ -53,6 +53,8 @@ brew "sevenzip"
 brew "switchaudio-osx"
 brew "yq"
 brew "zellij"
+brew "aerc"                         # terminal email (.config/aerc)
+brew "w3m"                          # aerc shows HTML mail as text with it
 
 # ---------------------------------------------------------------------------
 # Git
@@ -153,6 +155,8 @@ cask "postman"
 cask "qmk-toolbox"
 cask "sf-symbols"
 cask "ghostty"
+cask "mailspring"                   # mail: Gmail + Proton in one inbox (AeroSpace workspace 3)
+cask "proton-mail-bridge"           # local IMAP/SMTP for Proton accounts (Mailspring, aerc); paid Proton plan
 cask "leader-key"                   # Hyper+Space launcher, config in .config/leader-key
 
 # ---------------------------------------------------------------------------

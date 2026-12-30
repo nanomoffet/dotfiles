@@ -10,3 +10,4 @@
 .env
 *.local
 .config/configstore/
+.config/aerc/accounts.conf

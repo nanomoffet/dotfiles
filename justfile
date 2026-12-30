@@ -20,6 +20,8 @@ check:
 # Re-create the links (after a pull adds a config, or a link was deleted)
 link:
     stow --restow -v -d "{{justfile_directory()}}" -t ~ .
+    @# aerc on macOS reads ~/Library/Preferences/aerc, not ~/.config/aerc
+    @[ -e ~/Library/Preferences/aerc ] || ln -sv ~/.config/aerc ~/Library/Preferences/aerc
 
 # Start tracking an app's config: moves ~/.config/NAME into the repo and links it back
 adopt name:
