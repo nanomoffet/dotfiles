@@ -25,3 +25,8 @@ confirm-close-surface = false
 mouse-hide-while-typing = true
 window-padding-x = 8
 window-padding-y = 8
+
+# ssh: copy Ghostty's terminfo (xterm-ghostty) to a host the first time it's
+# used, or fall back to xterm-256color there. Without it, a remote zsh or
+# Zellij can't redraw the line properly (typed letters echo twice).
+shell-integration-features = ssh-terminfo,ssh-env
