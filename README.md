@@ -323,7 +323,7 @@ Optional: `./setup.sh --pentest` on the Mac, `./setup-kali.sh --pentest --remote
 **Engagements** (`.config/zsh/config.d/08-pentest.zsh`, same commands on Kali):
 
 - `engage <name>` opens `~/engagements/<name>` (`scope/ recon/ loot/ notes/ screenshots/ logs/`, notes template) in its own Zellij session `eng-<name>`. Its shells keep their own history in `logs/zsh_history`; atuin doesn't record anything under `~/engagements` (`cwd_filter`), so Ctrl-R searches the engagement's history instead. The prompt shows the engagement in red.
-- On the Mac, `~/engagements` is an encrypted vault (AES-256 sparse bundle, `just vault-create` once; password in Bitwarden, never in the Keychain). It's excluded from Time Machine and Spotlight. `engage` opens it; `vault-close` locks it (it stops the Kali container first). On Kali, `~/engagements` sits on the LUKS-encrypted disk.
+- On the Mac, `~/engagements` is an encrypted vault (AES-256 sparse bundle, `just vault-create` once). `vault-open` takes the password from a Bitwarden Secrets Manager secret named `engagements-vault` (through `bws`) when there is one, and asks otherwise; it is never stored in the Keychain itself. It's excluded from Time Machine and Spotlight. `engage` opens it; `vault-close` locks it (it stops the Kali container first). On Kali, `~/engagements` sits on the LUKS-encrypted disk.
 - `rec` records the pane (asciinema) into `logs/`; `serve [port]` serves the folder over HTTP; `listen [port]` is a netcat listener with line editing; `myip`, `tunip` show the public and VPN addresses.
 - `$WORDLISTS`: `/usr/share/wordlists` on Kali (`seclists/`, `rockyou.txt.gz`), `~/.local/share/wordlists` on the Mac (`just wordlists`: SecLists, pinned, and `rockyou.txt`), so commands work on both.
 
