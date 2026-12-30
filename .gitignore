@@ -11,3 +11,9 @@
 *.local
 .config/configstore/
 .config/aerc/accounts.conf
+
+# Only the SSH host shortcuts are tracked; never keys or known_hosts
+/.ssh/*
+!/.ssh/config.d/
+/.ssh/config.d/*
+!/.ssh/config.d/kali.conf

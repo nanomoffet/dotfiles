@@ -9,6 +9,7 @@ git clone git@github.com:nanomoffet/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ./setup.sh --dry-run   # show every step without changing anything
 ./setup.sh             # interactive; add --yes to accept every default
+./setup.sh --pentest   # also the pentest tools and workflow (see Pentesting)
 ```
 
 `setup.sh` can be run again safely. It skips anything already in place, and before linking a config over an existing one it moves the old one to `~/.local/state/dotfiles-backup/<date>/`. It ends with a summary of what succeeded, what it skipped, and what you still need to do by hand.
@@ -303,6 +304,34 @@ Kali's own i3 desktop (`kali-desktop-i3`), configured as the Linux counterpart o
 | Karabiner | keyd (`--keyd`): Caps Lock taps Escape, holds Hyper | `etc/keyd/default.conf` → `/etc/keyd/` |
 
 These configs are linked only on Linux. `.xsessionrc` sets `_JAVA_AWT_WM_NONREPARENTING=1` in i3 sessions, so Burp Suite and other Java apps don't draw blank windows. Put any image at `~/.config/wallpaper` to replace Kali's wallpaper and lock screen.
+
+## Pentesting
+
+Optional: `./setup.sh --pentest` on the Mac, `./setup-kali.sh --pentest --remote` on the Kali box. Without the flag none of it is installed; the shell commands below exist either way but do nothing until used.
+
+**Where to work.** The Kali box is the main tool; from the Mac, reach it over Tailscale (`ssh kali`, or `kz` for its Zellij session). Run exploits and untrusted tools in the Kali container or the UTM VM, not on macOS, which holds personal mail and Bitwarden.
+
+| On the Mac | What it is |
+|---|---|
+| `kz`, `ssh kali` | The Kali box over Tailscale. Its sshd takes keys only, only from tailnet addresses; keys come from `github.com/nanomoffet.keys` |
+| `ssh kali-socks` | SOCKS proxy on 127.0.0.1:1080 through the Kali box: set it as Burp's upstream SOCKS proxy to test from Kali's network |
+| `just kali` | Kali's command-line tools (`kali-linux-headless`) in a container, with the vault at `/root/engagements`. Has `NET_RAW`/`NET_ADMIN` and `/dev/net/tun`, so HTB or client VPNs (`openvpn`) run inside it, not on the Mac. Rebuild: `just kali-build` |
+| `just kali-vm` | Downloads Kali's ARM installer (checks the signature with Kali's key and the checksum) and creates a UTM VM on bridged networking (its own LAN address, for LLMNR/ARP-style tests). Then tick "Enable Rosetta" in its settings, install Kali, and run `setup-kali.sh --desktop` inside |
+| `Brewfile.pentest` | nmap, ffuf, feroxbuster, gobuster, nuclei, httpx, subfinder, katana, sqlmap, hashcat (uses the M1 Max GPU), john, jadx, apktool, Ghidra, socat; Burp Suite Community, Caido, Wireshark, UTM |
+| uv tools | impacket, NetExec (`nxc`, pinned release), BloodHound CE ingestor, frida-tools, objection |
+
+**Engagements** (`.config/zsh/config.d/08-pentest.zsh`, same commands on Kali):
+
+- `engage <name>` opens `~/engagements/<name>` (`scope/ recon/ loot/ notes/ screenshots/ logs/`, notes template) in its own Zellij session `eng-<name>`. Its shells keep their own history in `logs/zsh_history`; atuin doesn't record anything under `~/engagements` (`cwd_filter`), so Ctrl-R searches the engagement's history instead. The prompt shows the engagement in red.
+- On the Mac, `~/engagements` is an encrypted vault (AES-256 sparse bundle, `just vault-create` once; password in Bitwarden, never in the Keychain). It's excluded from Time Machine and Spotlight. `engage` opens it; `vault-close` locks it (it stops the Kali container first). On Kali, `~/engagements` sits on the LUKS-encrypted disk.
+- `rec` records the pane (asciinema) into `logs/`; `serve [port]` serves the folder over HTTP; `listen [port]` is a netcat listener with line editing; `myip`, `tunip` show the public and VPN addresses.
+- `$WORDLISTS`: `/usr/share/wordlists` on Kali (`seclists/`, `rockyou.txt.gz`), `~/.local/share/wordlists` on the Mac (`just wordlists`: SecLists, pinned, and `rockyou.txt`), so commands work on both.
+
+**Browser.** `pbrowser` opens a separate Firefox profile ("pentest", `just pentest-browser`) that sends everything to Burp on 127.0.0.1:8080, makes no background requests of its own, and saves no passwords or form data. `just burp-ca` (Burp running) trusts Burp's certificate in that profile only. Caido: set its listener to 127.0.0.1:8081 and switch the profile's proxy port.
+
+**Keys.** Leader Key `p`: `b` Burp, `c` Caido, `f` pentest Firefox, `w` Wireshark, `u` UTM, `g` Ghidra, `e` engagements, `k` Kali box. AeroSpace workspace 8 (Alt+8) holds Burp, Caido, Wireshark, UTM and Ghidra.
+
+**macOS limits.** SYN scans (`nmap -sS`) need sudo; the firewall asks before a listener accepts connections; `nc`, `sed` and friends are BSD versions; ARP, LLMNR and Wi-Fi attacks need the Kali box or the bridged VM.
 
 ## Conventions
 

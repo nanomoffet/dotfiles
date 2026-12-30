@@ -18,6 +18,14 @@ enter_accept = true
 # secrets_filter already catches common token formats (AWS, GitHub, Slack…);
 # these patterns add inline passwords and tokens in env assignments.
 secrets_filter = true
+# Engagement folders keep their own history (engage, 08-pentest.zsh): target
+# addresses and credentials stay out of the personal history
+cwd_filter = [
+  "^/Users/[^/]+/engagements(/|$)",
+  "^/home/[^/]+/engagements(/|$)",
+  "^/root/engagements(/|$)",
+]
+
 history_filter = [
   "(?i)(password|passwd|secret|token|api[_-]?key)=\\S+",
   "(?i)--(password|token|secret)[= ]\\S+",

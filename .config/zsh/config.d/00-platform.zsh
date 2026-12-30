@@ -8,6 +8,8 @@ if [[ $OSTYPE == darwin* ]]; then
     _zsh_fzf_tab=/opt/homebrew/opt/fzf-tab/share/fzf-tab/fzf-tab.zsh
     _zsh_autosuggest=/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh
     _zsh_highlight=/opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+    # Wordlists: same layout as Kali's /usr/share/wordlists (`just wordlists`)
+    export WORDLISTS=$HOME/.local/share/wordlists
 else
     DOT_OS=linux
     # apt packages: zsh-antidote, zsh-autosuggestions, zsh-syntax-highlighting.
@@ -16,6 +18,9 @@ else
     _zsh_fzf_tab=${XDG_DATA_HOME:-$HOME/.local/share}/fzf-tab/fzf-tab.zsh
     _zsh_autosuggest=/usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
     _zsh_highlight=/usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+    # Kali's wordlists package: rockyou.txt.gz, seclists -> /usr/share/seclists
+    export WORDLISTS=/usr/share/wordlists
 
     # Kept from Kali's default .zshrc: colour by default, and
     # command-not-found ("foo: command not found… install it with apt…").

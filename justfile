@@ -6,6 +6,9 @@
 stow_ignore := if os() == "linux" { `for x in aerospace sketchybar borders karabiner leader-key svim aerc khal vdirsyncer; do printf -- "--ignore=%s " "$x"; done` } else { `for x in i3 polybar picom rofi dunst kitty '\.xsessionrc'; do printf -- "--ignore=%s " "$x"; done` }
 # Every config lives in this repo; ~/.config/<app> is a symlink to it (GNU Stow).
 
+# Pentest recipes (vault, Kali container/VM, wordlists, browser): pentest.just
+import 'pentest.just'
+
 # List the recipes
 default:
     @just --list
@@ -24,6 +27,9 @@ check:
 
 # Re-create the links (after a pull adds a config, or a link was deleted)
 link:
+    @# ~/.ssh must be a real folder: if it were missing, Stow would link the whole
+    @# folder into this (public) repo, and keys would be written into it
+    @mkdir -p ~/.ssh && chmod 700 ~/.ssh
     stow --restow -v -d "{{justfile_directory()}}" -t ~ {{stow_ignore}} .
     @# aerc on macOS reads ~/Library/Preferences/aerc, not ~/.config/aerc
     @if [ "{{os()}}" = macos ] && [ ! -e ~/Library/Preferences/aerc ]; then ln -sv ~/.config/aerc ~/Library/Preferences/aerc; fi

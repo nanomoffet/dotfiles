@@ -13,6 +13,8 @@
 ^/setup-kali\.sh
 ^/Brewfile.*
 ^/justfile
+^/pentest\.just
+^/kali
 ^/alfred
 ^/etc
 ^/wallpaper\.jpg

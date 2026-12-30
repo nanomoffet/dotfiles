@@ -22,6 +22,8 @@ alias lt='eza --tree $eza_params'
 alias tree='eza --tree $eza_params'
 
 # Tools
+# The dotfiles recipes from any folder: dot link, dot check, dot vault-create, ...
+alias dot='just --justfile ~/dotfiles/justfile --working-directory ~/dotfiles'
 alias lzd='lazydocker'
 [[ $DOT_OS == macos ]] && alias bd="/Applications/BetterDisplay.app/Contents/MacOS/BetterDisplay"
 

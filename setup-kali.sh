@@ -2,7 +2,7 @@
 # setup-kali.sh: set up these dotfiles on Kali Linux (rolling).
 #
 #   ./setup-kali.sh [--yes] [--dry-run] [--skip-upgrade] [--no-languages]
-#                   [--desktop] [--keyd] [--ghostty]
+#                   [--desktop] [--keyd] [--ghostty] [--pentest] [--remote]
 #
 #   --desktop  also install Kali's i3 desktop (kali-desktop-i3) with this
 #              repo's i3/Polybar/picom/rofi/dunst/kitty configs: the Linux
@@ -12,6 +12,12 @@
 #   --ghostty  build Ghostty (not packaged by Kali) from its signed release
 #              tarball into ~/.local, with Kali's GTK libraries and the Zig
 #              version the release asks for (from mise). Takes a few minutes.
+#   --pentest  the pentest workflow from the Mac (README: Pentesting): SecLists
+#              and wordlists, asciinema, rlwrap, ~/engagements, and the Firefox
+#              "pentest" profile when Firefox is installed.
+#   --remote   reach this box from the Mac: Tailscale (its signed apt repo) and
+#              OpenSSH, keys only, logins only from the tailnet, keys imported
+#              from github.com/<user>.keys. Name the machine "kali" in Tailscale.
 #
 # Mirrors the macOS setup where that makes sense on Kali:
 #   - Tools Kali packages come from apt (Kali's repos only: no Debian/Ubuntu
@@ -23,12 +29,12 @@
 #     the Homebrew cask on macOS), so apt keeps it updated too.
 #   - Configs are linked with GNU Stow, minus the macOS-only ones and the
 #     personal mail/calendar configs (see `stow_ignore` in the justfile).
-# Run it as your normal user; it uses sudo only for apt, chsh and --keyd.
+# Run it as your normal user; it uses sudo only for apt, chsh, --keyd and --remote.
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-YES=false DRY_RUN=false SKIP_UPGRADE=false NO_LANGUAGES=false DESKTOP=false KEYD=false GHOSTTY=false
+YES=false DRY_RUN=false SKIP_UPGRADE=false NO_LANGUAGES=false DESKTOP=false KEYD=false GHOSTTY=false PENTEST=false REMOTE=false
 for arg in "$@"; do
   case "$arg" in
   --yes | -y) YES=true ;;
@@ -38,6 +44,8 @@ for arg in "$@"; do
   --desktop) DESKTOP=true ;;
   --keyd) KEYD=true ;;
   --ghostty) GHOSTTY=true ;;
+  --pentest) PENTEST=true ;;
+  --remote) REMOTE=true ;;
   -h | --help) sed -n '2,/^# Run it/p' "$0"; exit 0 ;;
   *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
@@ -83,6 +91,11 @@ APT_PACKAGES=(
 # flameshot, betterlockscreen, LightDM…) plus what this repo's configs use
 $DESKTOP && APT_PACKAGES+=(kali-desktop-i3 autotiling dunst lxpolkit pulseaudio-utils)
 $KEYD && APT_PACKAGES+=(keyd)
+# --pentest: Kali's wordlists (rockyou.txt.gz; seclists in /usr/share/seclists),
+# recording, line editing for listeners, certutil for Burp's CA, and netcat
+# (traditional: `listen` uses -lvnp)
+$PENTEST && APT_PACKAGES+=(seclists wordlists asciinema rlwrap libnss3-tools netcat-traditional)
+$REMOTE && APT_PACKAGES+=(openssh-server)
 # --ghostty: build dependencies from Ghostty's docs (Debian section)
 if $GHOSTTY; then
   APT_PACKAGES+=(libgtk-4-dev libgtk4-layer-shell-dev libadwaita-1-dev gettext libxml2-utils pkgconf minisign)
@@ -131,6 +144,64 @@ elif ! $DRY_RUN; then
     failed+=("Claude Code (signing key download or fingerprint check failed)")
   fi
   rm -rf "$tmp"
+fi
+
+# ─── Remote access (--remote): Tailscale + OpenSSH, tailnet only ────────────
+if $REMOTE; then
+  step "Remote access: Tailscale and SSH"
+  # Tailscale's own signed repo. Kali maps to its Debian bullseye repo, as
+  # Tailscale's install script does; the key is trusted for that repo only.
+  ts_key=/usr/share/keyrings/tailscale-archive-keyring.gpg
+  ts_fpr=2596A99EAAB33821893C0A79458CA832957F5868 # Tailscale package signing key
+  if ! $DRY_RUN; then
+    tmp=$(mktemp -d)
+    if curl -fsSL https://pkgs.tailscale.com/stable/debian/bullseye.noarmor.gpg -o "$tmp/ts.gpg" &&
+      [[ $(GNUPGHOME="$tmp" gpg --show-keys --with-colons "$tmp/ts.gpg" 2>/dev/null |
+        awk -F: '/^pub/{n++; getline; if ($1 == "fpr") print $10} END{if (n != 1) print "bad"}') == "$ts_fpr" ]]; then
+      sudo install -m 0644 "$tmp/ts.gpg" "$ts_key"
+      echo "deb [signed-by=$ts_key] https://pkgs.tailscale.com/stable/debian bullseye main" |
+        sudo tee /etc/apt/sources.list.d/tailscale.list >/dev/null
+      if sudo apt-get update -qq && sudo apt-get install -y tailscale; then
+        ok+=("Tailscale $(tailscale version 2>/dev/null | head -1)")
+      else
+        failed+=("Tailscale (apt install)")
+      fi
+    else
+      failed+=("Tailscale (signing key download or fingerprint check failed)")
+    fi
+    rm -rf "$tmp"
+
+    # sshd: keys only, no root, and only from Tailscale addresses (CGNAT range
+    # and Tailscale's IPv6 prefix), so it isn't reachable from the LAN or VPNs
+    sudo tee /etc/ssh/sshd_config.d/10-dotfiles.conf >/dev/null <<SSHD
+# From ~/dotfiles/setup-kali.sh --remote
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+X11Forwarding no
+AllowUsers $USER@100.64.0.0/10 $USER@fd7a:115c:a1e0::/48
+SSHD
+    # Public keys from GitHub (the Mac's key is one of them)
+    gh_user=${GH_KEYS_USER:-nanomoffet}
+    keys=$(curl -fsS "https://github.com/$gh_user.keys" | grep -E '^(ssh-(ed25519|rsa)|ecdsa-sha2-|sk-)' || true)
+    if [[ -n $keys ]]; then
+      install -d -m 700 "$HOME/.ssh"; touch "$HOME/.ssh/authorized_keys"; chmod 600 "$HOME/.ssh/authorized_keys"
+      while IFS= read -r k; do grep -qxF "$k" "$HOME/.ssh/authorized_keys" || echo "$k" >>"$HOME/.ssh/authorized_keys"; done <<<"$keys"
+      ok+=("SSH keys from github.com/$gh_user ($(wc -l <<<"$keys" | tr -d ' '))")
+    else
+      failed+=("SSH keys: none found at github.com/$gh_user.keys (add ~/.ssh/authorized_keys by hand)")
+    fi
+    if sudo sshd -t; then
+      # Kali ships ssh disabled; enable it now that it only accepts the tailnet
+      if sudo systemctl enable --now ssh >/dev/null 2>&1 && sudo systemctl reload ssh 2>/dev/null; then
+        ok+=("sshd: keys only, tailnet only")
+      else
+        failed+=("sshd: config OK, but the service didn't start (systemctl status ssh)")
+      fi
+    else
+      failed+=("sshd config check failed: see /etc/ssh/sshd_config.d/10-dotfiles.conf")
+    fi
+  fi
 fi
 
 # ─── keyd (system-wide, so copied rather than linked) ────────────────────────
@@ -268,6 +339,15 @@ fi
 
 # ─── Post-install ─────────────────────────────────────────────────────────────
 step "Post-install"
+# --pentest: the engagement folder (engage <name>), and the Firefox profile
+if $PENTEST; then
+  run install -d -m 700 "$HOME/engagements" && ok+=("~/engagements (engage <name>)")
+  if command -v firefox-esr >/dev/null || command -v firefox >/dev/null; then
+    if (cd "$DOTFILES_DIR" && run just pentest-browser); then ok+=("Firefox 'pentest' profile (pbrowser)"); else skipped+=("Firefox pentest profile (later: just pentest-browser)"); fi
+  else
+    skipped+=("Firefox pentest profile (no Firefox; later: just pentest-browser)")
+  fi
+fi
 # bat's Tokyo Night theme (bat and delta read the cache)
 run batcat cache --build >/dev/null && ok+=("bat theme cache")
 # Secret scanning before every commit in this repo
@@ -304,6 +384,12 @@ Next:
     link to open on another device).
   - Keep Kali patched: sudo apt update && sudo apt full-upgrade
 EOF
+if $REMOTE; then
+  cat <<'EOF'
+  - Tailscale: sudo tailscale up --hostname=kali   (sign in with the link it
+    prints). Then from the Mac: ssh kali, or kz for its Zellij session.
+EOF
+fi
 if $DESKTOP; then
   cat <<'EOF'
   - i3 desktop: log out, pick "i3" from the session menu at the login screen

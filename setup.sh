@@ -7,14 +7,18 @@ set -uo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ---------------------------------------------------------------------------
-# Flag parsing:  ./setup.sh [--dry-run] [--yes|-y]
+# Flag parsing:  ./setup.sh [--dry-run] [--yes|-y] [--pentest]
+#   --pentest  also install the pentest tools and workflow (Brewfile.pentest,
+#              uv tools, SSH to the Kali box, browser profile; README: Pentesting)
 # ---------------------------------------------------------------------------
 DRY_RUN=false
 AUTO_YES=false
+PENTEST=false
 for arg in "$@"; do
   case "$arg" in
   --dry-run) DRY_RUN=true ;;
   --yes | -y) AUTO_YES=true ;;
+  --pentest) PENTEST=true ;;
   esac
 done
 
@@ -371,6 +375,15 @@ if [ -f "$DOTFILES_DIR/Brewfile" ]; then
 else
   echo "Warning: No Brewfile found at $DOTFILES_DIR/Brewfile. Skipping brew bundle."
   diag_skip "Brewfile (not found)"
+fi
+
+# Pentest tools: only with --pentest (Wireshark's installer asks for your password)
+if $PENTEST; then
+  if run_cmd brew bundle --file="$DOTFILES_DIR/Brewfile.pentest"; then
+    diag_ok "Brewfile.pentest installed"
+  else
+    diag_fail "Brewfile.pentest (partial failure: Wireshark needs your password)"
+  fi
 fi
 
 ###############################################################################
@@ -1081,6 +1094,64 @@ if command -v sketchybar &>/dev/null && [ -d "$SKETCHYBAR_CONFIG" ]; then
 else
   echo "  sketchybar not installed or config not found — skipping."
   diag_skip "sketchybar helpers"
+fi
+
+###############################################################################
+# Pentest (--pentest): workflow around the Brewfile.pentest tools             #
+###############################################################################
+
+if $PENTEST; then
+  echo ""
+  echo "Pentest setup..."
+  pj() { run_cmd just --justfile "$DOTFILES_DIR/justfile" "$@"; }
+  # Python tools, each isolated by uv. NetExec isn't on PyPI: pinned release tag.
+  UV_CMD="uv"
+  command -v uv &>/dev/null || UV_CMD="mise exec uv -- uv"
+  for tool in impacket bloodhound-ce frida-tools objection 'git+https://github.com/Pennyw0rth/NetExec@v1.6.0'; do
+    run_cmd $UV_CMD tool install "$tool" >/dev/null 2>&1 || echo "  $tool may already be installed."
+  done
+  diag_ok "Pentest uv tools (impacket, NetExec, BloodHound CE, frida, objection)"
+
+  pj ssh-setup && diag_ok "SSH shortcuts: ssh kali, ssh kali-socks, kz"
+
+  if pgrep -xq firefox; then
+    diag_manual "Pentest browser: quit Firefox, then run: just pentest-browser"
+  else
+    pj pentest-browser && diag_ok "Firefox 'pentest' profile (open with: pbrowser)"
+  fi
+
+  ask_default wl_choice "Download SecLists and rockyou.txt (~1.5 GB)? [y/N]:" "n"
+  if [[ "$wl_choice" =~ ^[Yy]$ ]]; then
+    pj wordlists && diag_ok "Wordlists in ~/.local/share/wordlists"
+  else
+    diag_skip "Wordlists (later: just wordlists)"
+  fi
+
+  if [ -d "$HOME/Engagements.sparsebundle" ]; then
+    diag_ok "Engagement vault (already created)"
+  elif $AUTO_YES || $DRY_RUN; then
+    diag_manual "Engagement vault: just vault-create (asks for a new password)"
+  else
+    ask_default vault_choice "Create the encrypted engagement vault now (asks for a password)? [y/N]:" "n"
+    if [[ "$vault_choice" =~ ^[Yy]$ ]]; then
+      pj vault-create && diag_ok "Engagement vault created (~/engagements)"
+    else
+      diag_manual "Engagement vault: just vault-create"
+    fi
+  fi
+
+  ask_default kali_choice "Build the Kali container image now (~12 GB, 10+ min)? [y/N]:" "n"
+  if [[ "$kali_choice" =~ ^[Yy]$ ]]; then
+    pj kali-build && diag_ok "Kali container image (just kali)"
+  else
+    diag_skip "Kali container (built on first: just kali)"
+  fi
+
+  diag_manual "Kali VM in UTM: just kali-vm (downloads the ~4 GB installer)"
+  diag_manual "Burp: start it, then: just burp-ca. Caido: set its listener to 127.0.0.1:8081"
+  diag_manual "Kali box: ./setup-kali.sh --pentest --remote, then from here: ssh kali"
+else
+  diag_skip "Pentest tools and workflow (./setup.sh --pentest)"
 fi
 
 ###############################################################################

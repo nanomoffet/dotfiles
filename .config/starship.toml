@@ -20,7 +20,7 @@ $php\
 [](fg:lang_bg bg:dur_bg)\
 $cmd_duration\
 [ ](fg:dur_bg)\
-\n$character"""
+\n${env_var.ENGAGEMENT}$character"""
 
 [directory]
 style = "fg:bg bg:blue"
@@ -93,6 +93,10 @@ vimcmd_symbol = "[❮](bold magenta)"
 vimcmd_replace_one_symbol = "[❮](bold orange)"
 vimcmd_replace_symbol = "[❮](bold orange)"
 vimcmd_visual_symbol = "[❮](bold yellow)"
+
+# Active engagement (`engage <name>`), so commands aren't run in the wrong one
+[env_var.ENGAGEMENT]
+format = "[ $env_value ](bold fg:bg bg:red) "
 
 [palettes.tokyonight]
 bg = "#1a1b26"
