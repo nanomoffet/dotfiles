@@ -294,7 +294,7 @@ Kali's own i3 desktop (`kali-desktop-i3`), configured as the Linux counterpart o
 
 | Mac | Kali | Config |
 |---|---|---|
-| AeroSpace | i3 + autotiling: the same workspaces (`1:dev` … `7:call`), app rules, gaps, focus/move/resize keys on Super | `.config/i3/config` (key map at the top) |
+| AeroSpace | i3 + autotiling: the same first four workspaces (`1:dev` … `4:docs`), then pentest stages `5:recon`, `6:scan`, `7:exploit`, `8:post`, `9:report`, app rules, gaps, focus/move/resize keys on Super | `.config/i3/config` (key map at the top) |
 | SketchyBar | Polybar: Kali logo, workspaces with icons, i3 mode hints, window title, mic, volume, network, CPU, memory, battery, clock, tray | `.config/polybar/` |
 | JankyBorders | i3 border colors + picom rounded corners and shadows | `.config/picom/picom.conf` |
 | Leader Key | i3 leader mode: Super+Space (or Hyper+Space), then `t` terminal, `f` Firefox, `a` apps, `o` folders, `s` screenshots, `r` reload | `.config/i3/config` |
