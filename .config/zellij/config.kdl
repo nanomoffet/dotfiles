@@ -423,7 +423,9 @@ keybinds clear-defaults=true {
 // ---------------------------------------------------------------------------
 
 // Tokyo Night, like Ghostty, nvim and Starship
-theme "tokyo-night"
+// Our own Tokyo Night (themes/tokyonight-night.kdl): the built-in
+// "tokyo-night" uses other shades than Ghostty, nvim and zjstatus.
+theme "tokyonight-night"
 // No pane frames: panes are split by a thin line, and opening or closing a
 // pane never shifts the others' text. Ctrl-p z still toggles frames.
 pane_frames false

@@ -1,6 +1,12 @@
 layout {
     default_tab_template {
         children
+        // Zellij's own status bar: in pane, tab, resize… mode its second line
+        // lists that mode's keys (read from config.kdl). Trial, 2026-12-29:
+        // delete this pane to go back to zjstatus alone.
+        pane size=2 borderless=true {
+            plugin location="status-bar"
+        }
         pane size=1 borderless=true {
             plugin location="zjstatus"
         }
