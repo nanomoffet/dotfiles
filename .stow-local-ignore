@@ -11,6 +11,7 @@
 ^/README\.md
 ^/setup\.sh
 ^/setup-kali\.sh
+^/setup-optional\.sh
 ^/Brewfile.*
 ^/justfile
 ^/pentest\.just

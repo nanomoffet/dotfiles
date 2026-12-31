@@ -10,10 +10,13 @@ cd ~/dotfiles
 ./setup.sh --dry-run   # show every step without changing anything
 ./setup.sh             # interactive; add --yes to accept every default
 ./setup.sh --pentest   # also the pentest tools and workflow (see Pentesting)
-./setup.sh --personal  # also my personal tools: Bible study, QMK (see Personal)
+./setup.sh --personal  # also my personal tools and settings (see Personal)
+./setup.sh --update --personal  # change an existing Mac to exactly these sets (see below)
 ```
 
 `setup.sh` can be run again safely. It skips anything already in place, and before linking a config over an existing one it moves the old one to `~/.local/state/dotfiles-backup/<date>/`. It ends with a summary of what succeeded, what it skipped, and what you still need to do by hand.
+
+**Changing the optional sets later:** `./setup.sh --update` with the flags you want now (none, `--personal`, `--pentest`, or both). It installs those sets and removes the others, and skips the rest of setup (no macOS settings or prompts again). Before removing anything it lists what goes and asks; only an explicit `--yes` skips that, and `--dry-run` just shows it. Removed: what setup installed for the set (Homebrew and App Store entries, uv tools, links, login items, the screenshot-shortcut change). Kept: your data and things setup doesn't own: the PentestGPT checkout, wordlists, the engagement vault, the Kali image, the Firefox pentest profile, Logos, Setapp apps, `~/qmk_firmware`. A formula another installed tool still needs stays. The steps live in [`setup-optional.sh`](setup-optional.sh).
 
 What it does, in order:
 
@@ -50,7 +53,9 @@ What it does, in order:
 | Path | What it is |
 |---|---|
 | `Brewfile` | Homebrew formulas, casks, Mac App Store apps and Go tools |
+| `Brewfile.personal`, `Brewfile.pentest` | The optional sets (`--personal`, `--pentest`) |
 | `setup.sh` | Bootstrap script (see above) |
+| `setup-optional.sh` | Install and remove steps for the optional sets, and `--update`; sourced by `setup.sh` |
 | `.zshrc`, `.config/zsh/config.d/*.zsh` | Shell config, split into numbered files: core, variables, plugins, aliases, completions, tools, keybindings |
 | `.zshenv` | Kept empty: it runs for every zsh, scripts included |
 | `.config/aerospace` | Tiling window manager bindings and workspaces |

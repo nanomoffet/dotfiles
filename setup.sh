@@ -7,23 +7,29 @@ set -uo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ---------------------------------------------------------------------------
-# Flag parsing:  ./setup.sh [--dry-run] [--yes|-y] [--pentest] [--personal]
+# Flag parsing:  ./setup.sh [--dry-run] [--yes|-y] [--pentest] [--personal] [--update]
 #   --pentest   also install the pentest tools and workflow (Brewfile.pentest,
 #               uv tools, SSH to the Kali box, browser profile; README: Pentesting)
 #   --personal  also install my personal tools and settings (Brewfile.personal:
 #               Bible study, QMK, mail, Android SDK; Setapp app settings;
 #               README: Personal)
+#   --update    make this Mac match the flags given, and only that: install
+#               those sets, remove the others (lists them and asks first),
+#               and skip the rest of setup. Kept: your data (see setup-optional.sh)
 # ---------------------------------------------------------------------------
 DRY_RUN=false
 AUTO_YES=false
 PENTEST=false
 PERSONAL=false
+UPDATE=false
+YES_FLAG=false   # --yes given on the command line (not just the prompt below)
 for arg in "$@"; do
   case "$arg" in
   --dry-run) DRY_RUN=true ;;
-  --yes | -y) AUTO_YES=true ;;
+  --yes | -y) AUTO_YES=true YES_FLAG=true ;;
   --pentest) PENTEST=true ;;
   --personal) PERSONAL=true ;;
+  --update) UPDATE=true ;;
   esac
 done
 
@@ -70,10 +76,54 @@ ask_default() {
   fi
 }
 
+# --personal / --pentest install and remove steps, and --update
+source "$DOTFILES_DIR/setup-optional.sh"
+
+print_summary() {
+
+  echo ""
+  echo "╔══════════════════════════════════════════════════════════════════════╗"
+  echo "║                       SETUP SUMMARY                               ║"
+  echo "╚══════════════════════════════════════════════════════════════════════╝"
+
+  if [ ${#DIAG_OK[@]} -gt 0 ]; then
+    echo ""
+    echo "  ✅  Succeeded:"
+    for item in "${DIAG_OK[@]}"; do
+      echo "      • $item"
+    done
+  fi
+
+  if [ ${#DIAG_SKIP[@]} -gt 0 ]; then
+    echo ""
+    echo "  ⏭   Skipped:"
+    for item in "${DIAG_SKIP[@]}"; do
+      echo "      • $item"
+    done
+  fi
+
+  if [ ${#DIAG_FAIL[@]} -gt 0 ]; then
+    echo ""
+    echo "  ❌  Failed:"
+    for item in "${DIAG_FAIL[@]}"; do
+      echo "      • $item"
+    done
+  fi
+
+  if [ ${#DIAG_MANUAL[@]} -gt 0 ]; then
+    echo ""
+    echo "  🔧  Manual steps required:"
+    for item in "${DIAG_MANUAL[@]}"; do
+      echo "      • $item"
+    done
+  fi
+}
+
 echo "------------------------------"
 echo "Dotfiles directory: $DOTFILES_DIR"
 $DRY_RUN && echo "*** DRY-RUN MODE — no changes will be made ***"
 $AUTO_YES && echo "*** AUTO-YES MODE — all prompts will use defaults ***"
+$UPDATE && echo "*** UPDATE MODE — only the optional sets change ***"
 echo "Elevating privileges..."
 
 if ! $DRY_RUN; then
@@ -101,6 +151,26 @@ if ! xcode-select -p &>/dev/null; then
 else
   echo "Xcode Command Line Tools are already installed."
   diag_ok "Xcode CLT (already present)"
+fi
+
+###############################################################################
+# --update: only the optional sets change; the rest of setup is skipped       #
+###############################################################################
+
+if $UPDATE; then
+  for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    [ -x "$b" ] && { eval "$("$b" shellenv)"; break; }
+  done
+  command -v brew &>/dev/null || { echo "Homebrew isn't installed: run ./setup.sh first."; exit 1; }
+  # setup-optional.sh needs Bash ≥ 4 (empty arrays under set -u)
+  if [ "${BASH_VERSINFO[0]}" -lt 4 ] && [ -x "$(brew --prefix)/bin/bash" ]; then
+    exec "$(brew --prefix)/bin/bash" "$0" "$@"
+  fi
+  update_optional
+  print_summary
+  echo ""
+  echo "Update complete. Open a new terminal window for all changes to take effect."
+  exit 0
 fi
 
 ###############################################################################
@@ -238,20 +308,13 @@ run_cmd defaults delete com.apple.LaunchServices LSQuarantine 2>/dev/null || tru
 #   ID  164    – Show Notification Center
 #   IDs 28–31  – Screenshots ⇧⌘3 / ⌃⇧⌘3 / ⇧⌘4 / ⌃⇧⌘4  (CleanShot X uses these)
 #   ID  184    – Screenshot & recording toolbar ⇧⌘5  (CleanShot X uses this)
-# The screenshot ones only with --personal, where CleanShot X (Setapp) takes them.
+# The screenshot ones only with --personal, where CleanShot X (Setapp) takes them
+# (set_screenshot_hotkeys in setup-optional.sh).
 
 for hk_id in 64 164; do
   run_cmd defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
     -dict-add "$hk_id" '{ enabled = 0; }'
 done
-# Screenshot shortcuts need their key values kept, or macOS may restore them.
-if $PERSONAL; then
-  for hk in "28 51 20 1179648" "29 51 20 1441792" "30 52 21 1179648" "31 52 21 1441792" "184 53 23 1179648"; do
-    read -r hk_id p1 p2 p3 <<<"$hk"
-    run_cmd defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
-      -dict-add "$hk_id" "{ enabled = 0; value = { parameters = ($p1, $p2, $p3); type = standard; }; }"
-  done
-fi
 run_cmd /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2>/dev/null || true
 
 # --- Media Keys ---
@@ -383,28 +446,6 @@ if [ -f "$DOTFILES_DIR/Brewfile" ]; then
 else
   echo "Warning: No Brewfile found at $DOTFILES_DIR/Brewfile. Skipping brew bundle."
   diag_skip "Brewfile (not found)"
-fi
-
-# Pentest tools: only with --pentest (Wireshark's installer asks for your password)
-if $PENTEST; then
-  if run_cmd brew bundle --file="$DOTFILES_DIR/Brewfile.pentest"; then
-    diag_ok "Brewfile.pentest installed"
-  else
-    diag_fail "Brewfile.pentest (partial failure: Wireshark needs your password)"
-  fi
-fi
-
-# Personal tools: only with --personal (Bible Study needs an App Store sign-in)
-if $PERSONAL; then
-  if run_cmd brew bundle --file="$DOTFILES_DIR/Brewfile.personal"; then
-    diag_ok "Brewfile.personal installed (Bible Study, QMK, mail, Android SDK)"
-  else
-    diag_fail "Brewfile.personal (partial failure: Bible Study needs an App Store sign-in)"
-  fi
-  [ -d /Applications/Logos.app ] || diag_manual "Logos: install from logos.com"
-  [ -d "$HOME/qmk_firmware" ] || diag_manual "QMK: run 'qmk setup' once to clone qmk_firmware"
-else
-  diag_skip "Personal tools: Bible study, QMK, mail, Android SDK (./setup.sh --personal)"
 fi
 
 ###############################################################################
@@ -566,12 +607,6 @@ if run_cmd stow --restow -d "$DOTFILES_DIR" -t "$HOME" "${STOW_IGNORE[@]}" .; th
   diag_ok "Dotfiles linked with stow ($(echo "$STOW_TARGETS" | grep -c .) links)"
 else
   diag_fail "stow failed — run: cd $DOTFILES_DIR && stow -v ."
-fi
-
-# aerc (--personal) on macOS reads ~/Library/Preferences/aerc, not ~/.config/aerc.
-# (accounts.conf there is local only: it's gitignored, the repo is public.)
-if $PERSONAL && [ ! -e "$HOME/Library/Preferences/aerc" ]; then
-  run_cmd ln -s "$HOME/.config/aerc" "$HOME/Library/Preferences/aerc"
 fi
 
 # Helper: copy a file or folder into place (used where a symlink won't do).
@@ -973,57 +1008,15 @@ if brew list borders &>/dev/null 2>&1; then
   echo "  JankyBorders: registered via brew services."
 fi
 
-# Login items for menu-bar apps (only those that are installed). Setapp apps
-# (--personal) live in /Applications/Setapp and must be installed from Setapp first.
-LOGIN_APPS=("Alfred 6" "Tailscale")
-$PERSONAL && LOGIN_APPS+=("CleanShot X" "Lungo" "Bartender" "PixelSnap")
-for app in "${LOGIN_APPS[@]}"; do
-  app_path=""
-  for dir in /Applications/Setapp /Applications; do
-    [ -d "$dir/$app.app" ] && { app_path="$dir/$app.app"; break; }
-  done
-  if [ -z "$app_path" ]; then
-    diag_skip "Login item: $app (not installed)"
-    continue
-  fi
-  if ! $DRY_RUN; then
-    if osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null | grep -q "$app"; then
-      diag_ok "Login item: $app (already set)"
-    else
-      osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"$app_path\", hidden:true}" >/dev/null &&
-        diag_ok "Login item: $app" || diag_fail "Login item: $app"
-    fi
-  else
-    echo "  [dry-run] add login item $app_path"
-  fi
-done
+# Login items for menu-bar apps (the Setapp ones come with --personal)
+add_login_items "Alfred 6" "Tailscale"
 
 ###############################################################################
 # App preferences (non-sensitive)                                             #
 ###############################################################################
-# Carbon key codes: 19=2 20=3 21=4 23=5 17=T · modifiers: 256=⌘ 512=⇧ 2048=⌥ 4096=⌃
 echo ""
 echo "--- App preferences ---"
-
-# Setapp apps (--personal)
-if $PERSONAL; then
-# CleanShot X: same keys as the native macOS screenshot shortcuts it replaces
-cs_key() { run_cmd defaults write com.getcleanshot.app-setapp "LAVA$1" -data "$(printf '%s' "$2" | xxd -p | tr -d '\n')"; }
-cs_key takeFullscreen   '{"carbonKey":20,"carbonModifiers":768}'   # ⇧⌘3
-cs_key takeArea         '{"carbonKey":21,"carbonModifiers":768}'   # ⇧⌘4
-cs_key takeAllInOne     '{"carbonKey":23,"carbonModifiers":768}'   # ⇧⌘5
-cs_key takeOCR          '{"carbonKey":19,"carbonModifiers":768}'   # ⇧⌘2 capture text
-cs_key scrollingCapture '{"carbonKey":21,"carbonModifiers":2816}'  # ⌥⇧⌘4
-cs_key takeWindow       '{"carbonKey":23,"carbonModifiers":4352}'  # ⌃⌘5
-cs_key selfTimer        '{"carbonKey":17,"carbonModifiers":4352}'  # ⌃⌘T
-cs_key recordVideo      '{"carbonKey":20,"carbonModifiers":2304}'  # ⌥⌘3
-diag_ok "CleanShot X shortcuts"
-
-# Proxyman: don't take over the system proxy when it launches
-run_cmd defaults write com.proxyman.NSProxy-setapp IsOverridenMacOSProxy -bool false
-else
-  diag_skip "Setapp app settings: CleanShot X, Proxyman, login items (./setup.sh --personal)"
-fi
+# Setapp apps' settings come with --personal (personal_install)
 
 # Alfred: ⌥Space opens Alfred, ⇧⌘V opens clipboard history, Numi workflow ("n").
 # Alfred keeps hotkeys in a per-Mac folder that exists after its first launch.
@@ -1129,64 +1122,14 @@ else
 fi
 
 ###############################################################################
-# Pentest (--pentest): workflow around the Brewfile.pentest tools             #
+# Optional sets: --personal, --pentest (setup-optional.sh)                   #
 ###############################################################################
 
-if $PENTEST; then
-  echo ""
-  echo "Pentest setup..."
-  pj() { run_cmd just --justfile "$DOTFILES_DIR/justfile" "$@"; }
-  # Python tools, each isolated by uv. NetExec isn't on PyPI: pinned release tag.
-  UV_CMD="uv"
-  command -v uv &>/dev/null || UV_CMD="mise exec uv -- uv"
-  for tool in impacket bloodhound-ce frida-tools objection 'git+https://github.com/Pennyw0rth/NetExec@v1.6.0'; do
-    run_cmd $UV_CMD tool install "$tool" >/dev/null 2>&1 || echo "  $tool may already be installed."
-  done
-  diag_ok "Pentest uv tools (impacket, NetExec, BloodHound CE, frida, objection)"
+if $PERSONAL; then personal_install
+else diag_skip "Personal tools and settings: Bible study, QMK, mail, Android SDK, Setapp (./setup.sh --personal)"; fi
 
-  pj ssh-setup && diag_ok "SSH shortcuts: ssh kali, ssh kali-socks, kz"
-
-  pj pentestgpt && diag_ok "PentestGPT: pentestgpt-legacy, pentestgpt-agent (local Ollama)"
-
-  if pgrep -xq firefox; then
-    diag_manual "Pentest browser: quit Firefox, then run: just pentest-browser"
-  else
-    pj pentest-browser && diag_ok "Firefox 'pentest' profile (open with: pbrowser)"
-  fi
-
-  ask_default wl_choice "Download SecLists and rockyou.txt (~1.5 GB)? [y/N]:" "n"
-  if [[ "$wl_choice" =~ ^[Yy]$ ]]; then
-    pj wordlists && diag_ok "Wordlists in ~/.local/share/wordlists"
-  else
-    diag_skip "Wordlists (later: just wordlists)"
-  fi
-
-  if [ -d "$HOME/Engagements.sparsebundle" ]; then
-    diag_ok "Engagement vault (already created)"
-  elif $AUTO_YES || $DRY_RUN; then
-    diag_manual "Engagement vault: just vault-create (asks for a new password)"
-  else
-    ask_default vault_choice "Create the encrypted engagement vault now (asks for a password)? [y/N]:" "n"
-    if [[ "$vault_choice" =~ ^[Yy]$ ]]; then
-      pj vault-create && diag_ok "Engagement vault created (~/engagements)"
-    else
-      diag_manual "Engagement vault: just vault-create"
-    fi
-  fi
-
-  ask_default kali_choice "Build the Kali container image now (~12 GB, 10+ min)? [y/N]:" "n"
-  if [[ "$kali_choice" =~ ^[Yy]$ ]]; then
-    pj kali-build && diag_ok "Kali container image (just kali)"
-  else
-    diag_skip "Kali container (built on first: just kali)"
-  fi
-
-  diag_manual "Kali VM in UTM: just kali-vm (downloads the ~4 GB installer)"
-  diag_manual "Burp: start it, then: just burp-ca. Caido: set its listener to 127.0.0.1:8081"
-  diag_manual "Kali box: ./setup-kali.sh --pentest --remote, then from here: ssh kali"
-else
-  diag_skip "Pentest tools and workflow (./setup.sh --pentest)"
-fi
+if $PENTEST; then pentest_install
+else diag_skip "Pentest tools and workflow (./setup.sh --pentest)"; fi
 
 ###############################################################################
 # Start Services                                                              #
@@ -1217,43 +1160,7 @@ fi
 # Post-Setup Diagnostic Summary                                               #
 ###############################################################################
 
-echo ""
-echo "╔══════════════════════════════════════════════════════════════════════╗"
-echo "║                       SETUP SUMMARY                               ║"
-echo "╚══════════════════════════════════════════════════════════════════════╝"
-
-if [ ${#DIAG_OK[@]} -gt 0 ]; then
-  echo ""
-  echo "  ✅  Succeeded:"
-  for item in "${DIAG_OK[@]}"; do
-    echo "      • $item"
-  done
-fi
-
-if [ ${#DIAG_SKIP[@]} -gt 0 ]; then
-  echo ""
-  echo "  ⏭   Skipped:"
-  for item in "${DIAG_SKIP[@]}"; do
-    echo "      • $item"
-  done
-fi
-
-if [ ${#DIAG_FAIL[@]} -gt 0 ]; then
-  echo ""
-  echo "  ❌  Failed:"
-  for item in "${DIAG_FAIL[@]}"; do
-    echo "      • $item"
-  done
-fi
-
-if [ ${#DIAG_MANUAL[@]} -gt 0 ]; then
-  echo ""
-  echo "  🔧  Manual steps required:"
-  for item in "${DIAG_MANUAL[@]}"; do
-    echo "      • $item"
-  done
-fi
-
+print_summary
 echo ""
 echo "------------------------------"
 echo "Setup complete. Open a new terminal window for all changes to take effect."
