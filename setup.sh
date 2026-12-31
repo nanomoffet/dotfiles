@@ -7,18 +7,23 @@ set -uo pipefail
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ---------------------------------------------------------------------------
-# Flag parsing:  ./setup.sh [--dry-run] [--yes|-y] [--pentest]
-#   --pentest  also install the pentest tools and workflow (Brewfile.pentest,
-#              uv tools, SSH to the Kali box, browser profile; README: Pentesting)
+# Flag parsing:  ./setup.sh [--dry-run] [--yes|-y] [--pentest] [--personal]
+#   --pentest   also install the pentest tools and workflow (Brewfile.pentest,
+#               uv tools, SSH to the Kali box, browser profile; README: Pentesting)
+#   --personal  also install my personal tools and settings (Brewfile.personal:
+#               Bible study, QMK, mail, Android SDK; Setapp app settings;
+#               README: Personal)
 # ---------------------------------------------------------------------------
 DRY_RUN=false
 AUTO_YES=false
 PENTEST=false
+PERSONAL=false
 for arg in "$@"; do
   case "$arg" in
   --dry-run) DRY_RUN=true ;;
   --yes | -y) AUTO_YES=true ;;
   --pentest) PENTEST=true ;;
+  --personal) PERSONAL=true ;;
   esac
 done
 
@@ -233,17 +238,20 @@ run_cmd defaults delete com.apple.LaunchServices LSQuarantine 2>/dev/null || tru
 #   ID  164    – Show Notification Center
 #   IDs 28–31  – Screenshots ⇧⌘3 / ⌃⇧⌘3 / ⇧⌘4 / ⌃⇧⌘4  (CleanShot X uses these)
 #   ID  184    – Screenshot & recording toolbar ⇧⌘5  (CleanShot X uses this)
+# The screenshot ones only with --personal, where CleanShot X (Setapp) takes them.
 
 for hk_id in 64 164; do
   run_cmd defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
     -dict-add "$hk_id" '{ enabled = 0; }'
 done
 # Screenshot shortcuts need their key values kept, or macOS may restore them.
-for hk in "28 51 20 1179648" "29 51 20 1441792" "30 52 21 1179648" "31 52 21 1441792" "184 53 23 1179648"; do
-  read -r hk_id p1 p2 p3 <<<"$hk"
-  run_cmd defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
-    -dict-add "$hk_id" "{ enabled = 0; value = { parameters = ($p1, $p2, $p3); type = standard; }; }"
-done
+if $PERSONAL; then
+  for hk in "28 51 20 1179648" "29 51 20 1441792" "30 52 21 1179648" "31 52 21 1441792" "184 53 23 1179648"; do
+    read -r hk_id p1 p2 p3 <<<"$hk"
+    run_cmd defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
+      -dict-add "$hk_id" "{ enabled = 0; value = { parameters = ($p1, $p2, $p3); type = standard; }; }"
+  done
+fi
 run_cmd /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2>/dev/null || true
 
 # --- Media Keys ---
@@ -386,6 +394,19 @@ if $PENTEST; then
   fi
 fi
 
+# Personal tools: only with --personal (Bible Study needs an App Store sign-in)
+if $PERSONAL; then
+  if run_cmd brew bundle --file="$DOTFILES_DIR/Brewfile.personal"; then
+    diag_ok "Brewfile.personal installed (Bible Study, QMK, mail, Android SDK)"
+  else
+    diag_fail "Brewfile.personal (partial failure: Bible Study needs an App Store sign-in)"
+  fi
+  [ -d /Applications/Logos.app ] || diag_manual "Logos: install from logos.com"
+  [ -d "$HOME/qmk_firmware" ] || diag_manual "QMK: run 'qmk setup' once to clone qmk_firmware"
+else
+  diag_skip "Personal tools: Bible study, QMK, mail, Android SDK (./setup.sh --personal)"
+fi
+
 ###############################################################################
 # Set Homebrew zsh as default shell                                           #
 ###############################################################################
@@ -515,8 +536,12 @@ mkdir -p "$HOME/.config"
 
 DOTFILES_REAL="$(cd "$DOTFILES_DIR" && pwd -P)"
 STOW_BACKUP="$HOME/.local/state/dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+# The Linux desktop configs (i3 and friends) are only for setup-kali.sh.
+# This list must match stow_ignore in the justfile.
+STOW_IGNORE=()
+for x in i3 polybar picom rofi dunst kitty '\.xsessionrc'; do STOW_IGNORE+=("--ignore=$x"); done
 STOW_EMPTY="$(mktemp -d)"; mkdir -p "$STOW_EMPTY/.config"
-STOW_TARGETS="$(stow -n -v -d "$DOTFILES_DIR" -t "$STOW_EMPTY" . 2>&1 | sed -n 's/^LINK: \([^ ]*\) =>.*/\1/p')"
+STOW_TARGETS="$(stow -n -v -d "$DOTFILES_DIR" -t "$STOW_EMPTY" "${STOW_IGNORE[@]}" . 2>&1 | sed -n 's/^LINK: \([^ ]*\) =>.*/\1/p')"
 rm -rf "$STOW_EMPTY"
 
 while IFS= read -r t; do
@@ -537,15 +562,15 @@ while IFS= read -r t; do
   mv "$dest" "$STOW_BACKUP/$t" && echo "  Backed up $dest → $STOW_BACKUP/$t"
 done <<< "$STOW_TARGETS"
 
-if run_cmd stow --restow -d "$DOTFILES_DIR" -t "$HOME" .; then
+if run_cmd stow --restow -d "$DOTFILES_DIR" -t "$HOME" "${STOW_IGNORE[@]}" .; then
   diag_ok "Dotfiles linked with stow ($(echo "$STOW_TARGETS" | grep -c .) links)"
 else
   diag_fail "stow failed — run: cd $DOTFILES_DIR && stow -v ."
 fi
 
-# aerc on macOS reads ~/Library/Preferences/aerc, not ~/.config/aerc.
+# aerc (--personal) on macOS reads ~/Library/Preferences/aerc, not ~/.config/aerc.
 # (accounts.conf there is local only: it's gitignored, the repo is public.)
-if [ ! -e "$HOME/Library/Preferences/aerc" ]; then
+if $PERSONAL && [ ! -e "$HOME/Library/Preferences/aerc" ]; then
   run_cmd ln -s "$HOME/.config/aerc" "$HOME/Library/Preferences/aerc"
 fi
 
@@ -949,8 +974,10 @@ if brew list borders &>/dev/null 2>&1; then
 fi
 
 # Login items for menu-bar apps (only those that are installed). Setapp apps
-# live in /Applications/Setapp and must be installed from Setapp first.
-for app in "CleanShot X" "Lungo" "Bartender" "PixelSnap" "Alfred 6" "Tailscale"; do
+# (--personal) live in /Applications/Setapp and must be installed from Setapp first.
+LOGIN_APPS=("Alfred 6" "Tailscale")
+$PERSONAL && LOGIN_APPS+=("CleanShot X" "Lungo" "Bartender" "PixelSnap")
+for app in "${LOGIN_APPS[@]}"; do
   app_path=""
   for dir in /Applications/Setapp /Applications; do
     [ -d "$dir/$app.app" ] && { app_path="$dir/$app.app"; break; }
@@ -978,6 +1005,8 @@ done
 echo ""
 echo "--- App preferences ---"
 
+# Setapp apps (--personal)
+if $PERSONAL; then
 # CleanShot X: same keys as the native macOS screenshot shortcuts it replaces
 cs_key() { run_cmd defaults write com.getcleanshot.app-setapp "LAVA$1" -data "$(printf '%s' "$2" | xxd -p | tr -d '\n')"; }
 cs_key takeFullscreen   '{"carbonKey":20,"carbonModifiers":768}'   # ⇧⌘3
@@ -992,6 +1021,9 @@ diag_ok "CleanShot X shortcuts"
 
 # Proxyman: don't take over the system proxy when it launches
 run_cmd defaults write com.proxyman.NSProxy-setapp IsOverridenMacOSProxy -bool false
+else
+  diag_skip "Setapp app settings: CleanShot X, Proxyman, login items (./setup.sh --personal)"
+fi
 
 # Alfred: ⌥Space opens Alfred, ⇧⌘V opens clipboard history, Numi workflow ("n").
 # Alfred keeps hotkeys in a per-Mac folder that exists after its first launch.

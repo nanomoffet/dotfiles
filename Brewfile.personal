@@ -1,0 +1,37 @@
+# ---------------------------------------------------------------------------
+# Personal tools: installed only by `./setup.sh --personal` (README: Personal).
+# Things for my own use rather than every machine: Bible study, keyboard
+# firmware, mail and Android development. Logos itself comes from logos.com
+# (no cask). Setapp apps aren't here: setup.sh --personal applies their settings.
+# ---------------------------------------------------------------------------
+
+tap "osx-cross/arm"
+tap "osx-cross/avr"
+tap "qmk/qmk"
+
+# ---------------------------------------------------------------------------
+# Bible study
+# ---------------------------------------------------------------------------
+brew "python@3.14"                  # base of ~/.claude/skills/theology-sources/.venv (mise has its own Python)
+mas "Bible Study", id: 472790630    # needs `mas` (main Brewfile) and an App Store sign-in
+
+# ---------------------------------------------------------------------------
+# QMK: build and flash keyboard firmware
+# ---------------------------------------------------------------------------
+brew "osx-cross/arm/arm-gcc-bin@10"
+brew "osx-cross/avr/avr-gcc@8", link: true
+brew "qmk/qmk/qmk"
+cask "qmk-toolbox"
+
+# ---------------------------------------------------------------------------
+# Mail: Gmail + Proton
+# ---------------------------------------------------------------------------
+brew "aerc"                         # terminal email (.config/aerc)
+brew "w3m"                          # aerc shows HTML mail as text with it
+cask "mailspring"                   # Gmail + Proton in one inbox (AeroSpace workspace 3)
+cask "proton-mail-bridge"           # local IMAP/SMTP for Proton accounts (Mailspring, aerc); paid Proton plan
+
+# ---------------------------------------------------------------------------
+# Android development (Java and Gradle are in the main Brewfile)
+# ---------------------------------------------------------------------------
+cask "android-commandlinetools"     # sdkmanager, adb

@@ -8,15 +8,10 @@
 # Taps
 # ---------------------------------------------------------------------------
 tap "anthropics/tap"
-tap "ankitpokhrel/jira-cli"
-tap "atlassian/acli"
 tap "felixkratz/formulae"
 tap "isacikgoz/taps"
 tap "miniscruff/envexample", "https://github.com/miniscruff/envexample"
 tap "nikitabobko/tap"
-tap "osx-cross/arm"
-tap "osx-cross/avr"
-tap "qmk/qmk"
 
 # ---------------------------------------------------------------------------
 # Core / Libraries
@@ -24,7 +19,6 @@ tap "qmk/qmk"
 brew "bash"
 brew "zsh"
 brew "libpq"
-brew "python@3.14"                  # base of ~/.claude/skills/theology-sources/.venv (mise has its own Python)
 brew "tesseract"
 
 # ---------------------------------------------------------------------------
@@ -53,8 +47,6 @@ brew "sevenzip"
 brew "switchaudio-osx"
 brew "yq"
 brew "zellij"
-brew "aerc"                         # terminal email (.config/aerc)
-brew "w3m"                          # aerc shows HTML mail as text with it
 
 # ---------------------------------------------------------------------------
 # Git
@@ -123,21 +115,11 @@ brew "felixkratz/formulae/svim"     # SketchyVim: Vim keys in text fields
 # ---------------------------------------------------------------------------
 # Third-party CLIs
 # ---------------------------------------------------------------------------
-brew "ankitpokhrel/jira-cli/jira-cli"
-brew "atlassian/acli/acli"
 brew "isacikgoz/taps/tldr"
-
-# ---------------------------------------------------------------------------
-# QMK / Embedded
-# ---------------------------------------------------------------------------
-brew "osx-cross/arm/arm-gcc-bin@10"
-brew "osx-cross/avr/avr-gcc@8", link: true
-brew "qmk/qmk/qmk"
 
 # ---------------------------------------------------------------------------
 # Casks
 # ---------------------------------------------------------------------------
-cask "android-commandlinetools"
 cask "anthropics/tap/ant"
 cask "claude-code"
 cask "nikitabobko/tap/aerospace"
@@ -152,17 +134,9 @@ cask "font-monaspace"
 cask "font-noto-color-emoji"
 cask "font-symbols-only-nerd-font"
 cask "postman"
-cask "qmk-toolbox"
 cask "sf-symbols"
 cask "ghostty"
-cask "mailspring"                   # mail: Gmail + Proton in one inbox (AeroSpace workspace 3)
-cask "proton-mail-bridge"           # local IMAP/SMTP for Proton accounts (Mailspring, aerc); paid Proton plan
 cask "leader-key"                   # Hyper+Space launcher, config in .config/leader-key
-
-# ---------------------------------------------------------------------------
-# Mac App Store (needs `mas` and an App Store sign-in)
-# ---------------------------------------------------------------------------
-mas "Bible Study", id: 472790630
 
 # ---------------------------------------------------------------------------
 # Go packages

@@ -10,15 +10,16 @@ cd ~/dotfiles
 ./setup.sh --dry-run   # show every step without changing anything
 ./setup.sh             # interactive; add --yes to accept every default
 ./setup.sh --pentest   # also the pentest tools and workflow (see Pentesting)
+./setup.sh --personal  # also my personal tools: Bible study, QMK (see Personal)
 ```
 
 `setup.sh` can be run again safely. It skips anything already in place, and before linking a config over an existing one it moves the old one to `~/.local/state/dotfiles-backup/<date>/`. It ends with a summary of what succeeded, what it skipped, and what you still need to do by hand.
 
 What it does, in order:
 
-1. **macOS settings:** keyboard repeat, trackpad, Dock, Finder, menu bar auto-hide, sleep timers, and turning off built-in shortcuts that other apps take over (⌘Space, Notification Center, and the screenshot shortcuts ⇧⌘3/4/5).
+1. **macOS settings:** keyboard repeat, trackpad, Dock, Finder, menu bar auto-hide, sleep timers, and turning off built-in shortcuts that other apps take over (⌘Space, Notification Center, and with `--personal` the screenshot shortcuts ⇧⌘3/4/5, which CleanShot X takes).
 2. **Security:** turns on the firewall and offers to turn on FileVault.
-3. **Homebrew:** installs everything in [`Brewfile`](Brewfile).
+3. **Homebrew:** installs everything in [`Brewfile`](Brewfile); with `--pentest` also [`Brewfile.pentest`](Brewfile.pentest), with `--personal` also [`Brewfile.personal`](Brewfile.personal).
 4. **Shell:** Oh My Zsh, Homebrew zsh as the default shell, zsh plugins via antidote (listed in `.config/zsh/plugins.txt`).
 5. **Git and SSH:** an SSH key if missing, git identity, delta as the pager.
 6. **Configs:** links `.zshrc`, `.zshenv`, `.scripts` and each `.config/*` folder into `~` with GNU Stow (see [Editing configs](#editing-configs-stow)), and sets the wallpaper.
@@ -26,8 +27,8 @@ What it does, in order:
 8. **Runtimes:** `mise install` for Node, Python, Go, Java and CLI tools; `uv tool install` for Python CLIs; `numi-cli`.
 9. **GitHub:** `gh auth login`. No `GITHUB_TOKEN` is exported or written to disk: mise asks `gh auth token` when it needs one (`github.credential_command` in `.config/mise/config.toml`).
 10. **Login items and app settings:**
-    - Login items for the menu bar apps.
-    - CleanShot X shortcuts.
+    - Login items for the menu bar apps (the Setapp ones with `--personal`).
+    - CleanShot X shortcuts (`--personal`).
     - Proxyman's proxy setting.
     - Alfred hotkeys and the Numi workflow.
     - Leader Key's config folder; SketchyVim's background service.
@@ -39,7 +40,7 @@ What it does, in order:
 - Grant Accessibility permission to AeroSpace, SketchyBar, borders, Karabiner-Elements, Homerow, Alfred, CleanShot X and `svim` (SketchyVim: add `/opt/homebrew/Cellar/svim/<version>/bin/svim` with the + button, then `brew services restart svim`; repeat after svim upgrades).
 - Leader Key: open its settings, click **Shortcut** and press Hyper+Space (Caps Lock+Space). It ignores shortcuts set from scripts.
 - iStat Menus: allow notifications and set their style to **Persistent** (System Settings → Notifications → iStat Menus), or its alerts won't show.
-- Install the [Setapp](#setapp-apps) apps from Setapp.
+- With `--personal`: install the [Setapp](#setapp-apps) apps from Setapp.
 - Sign in to the App Store (needed for `mas`), Tailscale and Alfred's Powerpack.
 - If Alfred hadn't been opened yet when `setup.sh` ran, open it once and run `setup.sh` again to apply its hotkeys.
 - Set Nitro PDF Pro as the default PDF app: Finder → Get Info on any PDF → Open With → Change All. macOS doesn't allow scripts to change this.
@@ -70,7 +71,7 @@ What it does, in order:
 | `.stow-local-ignore` | Repo files Stow doesn't link into `~` |
 | `.githooks/pre-commit` | gitleaks secret scan before every commit |
 
-**Kept out of the repo (see `.gitignore`):** gh's `hosts.yml`, Atlassian (acli) and 1Password config, mail config, Karabiner's automatic backups, built SketchyBar binaries, npm's update-check cache, and anything containing tokens or work account details.
+**Kept out of the repo (see `.gitignore`):** gh's `hosts.yml`, 1Password config, mail config, Karabiner's automatic backups, built SketchyBar binaries, npm's update-check cache, and anything containing tokens or work account details.
 
 ## Keyboard shortcuts
 
@@ -141,7 +142,7 @@ Where things come from:
 | ast-grep | Structural code search and rewrite | `sg -p 'console.log($A)'` |
 | sd | Simple find & replace | `sd old new file` |
 | yazi | Terminal file manager | `yazi` |
-| aerc | Terminal email: Gmail, and Proton through Proton Mail Bridge; Tokyo Night styleset | `aerc`; accounts in `.config/aerc/accounts.conf` (local only), app passwords in the Keychain (`aerc-gmail`) |
+| aerc | Terminal email: Gmail, and Proton through Proton Mail Bridge; Tokyo Night styleset | `--personal`. `aerc`; accounts in `.config/aerc/accounts.conf` (local only), app passwords in the Keychain (`aerc-gmail`) |
 | broot | Tree navigator | `br` |
 | jq, yq | JSON / YAML processing | `jq .key`, `yq .key file.yaml` |
 | jless | Interactive JSON viewer | `jless file.json`, `curl … \| jless` |
@@ -225,13 +226,11 @@ Where things come from:
 ### Work & productivity CLIs
 | Tool | Purpose | Usage |
 |---|---|---|
-| jira-cli, acli | Jira and Atlassian from the terminal | `jira issue list` |
 | bitwarden (mise) | Bitwarden password manager CLI | `bw get item name` |
 | bitwarden-secrets-manager (mise) | Bitwarden Secrets Manager CLI (`bws`); token in the Keychain, see `bws()` in `06-tools.zsh` | `bws secret list` |
 | just | Project command runner | `just <recipe>` (justfile) |
 | numi-cli | Natural-language calculator (Alfred `n`) | `numi-cli "20% off $80"` |
 | Claude Code, ant | AI coding assistant and Claude Platform CLI (Claude Code: Homebrew cask on macOS, Anthropic's apt repo on Kali; both on the stable channel) | `claude`, `ant` |
-| android-commandlinetools | Android SDK tools | `sdkmanager`, `adb` |
 
 ### Keyboard & window management
 | App | Purpose | Notes |
@@ -244,7 +243,6 @@ Where things come from:
 | Leader Key | Launch apps, folders, screenshots and reloads by key sequence | Hyper+Space, then e.g. `a s` Slack, `o p` ~/projects, `s a` capture area, `r r` reload AeroSpace and SketchyBar; `?` shows the cheatsheet |
 | SketchyVim (`svim`) | Vim keys in every macOS text field | Esc → normal mode (SketchyBar shows `[N]`); skipped in Ghostty, Terminal, Alfred, Leader Key and Homerow |
 | Vimium (Firefox add-on) | Keyboard browsing | `f` follows a link, `?` for help |
-| QMK, QMK Toolbox, arm-gcc, avr-gcc | Build and flash keyboard firmware | `qmk compile`, `qmk flash` |
 | SF Symbols | Apple icon browser (SketchyBar icons) | — |
 
 ### Fonts
@@ -252,7 +250,7 @@ FiraCode Nerd Font, FiraMono Nerd Font, Monaspace, Noto Color Emoji, Symbols Ner
 
 ## Setapp apps
 
-Install these from Setapp; they aren't in the Brewfile. `setup.sh` applies their shortcuts and settings once they exist.
+Personal (Setapp subscription): install these from Setapp; they aren't in any Brewfile. `setup.sh --personal` applies their shortcuts, settings and login items once they exist.
 
 | App | Purpose | Setup notes |
 |---|---|---|
@@ -268,12 +266,14 @@ Install these from Setapp; they aren't in the Brewfile. `setup.sh` applies their
 
 ## Other apps (installed manually)
 
-Claude, Figma, Firefox, Google Chrome, Microsoft Edge, Slack, Microsoft Teams, Zoom, Postman, Scrivener, Logos and Bible Study, Moonlight, Razer Synapse, Steam, CurseForge and Minecraft. Firefox, Postman and Leader Key come from the Brewfile; the rest are installed from their own sites or the App Store.
+Claude, Figma, Firefox, Google Chrome, Microsoft Edge, Slack, Microsoft Teams, Zoom, Postman, Scrivener, Moonlight, Razer Synapse, Steam, CurseForge and Minecraft. Firefox, Postman and Leader Key come from the Brewfile; the rest are installed from their own sites or the App Store.
 
 ## Mail
 
-- **Mailspring** (Brewfile) is the mail app: both Gmail accounts plus Proton, in one inbox, on AeroSpace workspace 3.
-- **Proton Mail Bridge** (Brewfile) is required for Proton in any desktop client (paid Proton plan). Sign in to Bridge once; it then serves each Proton account on `127.0.0.1` (IMAP 1143, SMTP 1025, STARTTLS) with its own generated password. Let it install its certificate in the Keychain when it asks.
+Only with `--personal` (`Brewfile.personal`).
+
+- **Mailspring** is the mail app: both Gmail accounts plus Proton, in one inbox, on AeroSpace workspace 3.
+- **Proton Mail Bridge** is required for Proton in any desktop client (paid Proton plan). Sign in to Bridge once; it then serves each Proton account on `127.0.0.1` (IMAP 1143, SMTP 1025, STARTTLS) with its own generated password. Let it install its certificate in the Keychain when it asks.
 - **aerc** (terminal) reads the same accounts. Gmail uses app passwords, Proton uses Bridge's passwords, all in the Keychain; see `.config/aerc/accounts.conf` (local only).
 
 ## Kali Linux
@@ -304,6 +304,20 @@ Kali's own i3 desktop (`kali-desktop-i3`), configured as the Linux counterpart o
 | Karabiner | keyd (`--keyd`): Caps Lock taps Escape, holds Hyper | `etc/keyd/default.conf` → `/etc/keyd/` |
 
 These configs are linked only on Linux. `.xsessionrc` sets `_JAVA_AWT_WM_NONREPARENTING=1` in i3 sessions, so Burp Suite and other Java apps don't draw blank windows. Put any image at `~/.config/wallpaper` to replace Kali's wallpaper and lock screen.
+
+## Personal
+
+Optional: `./setup.sh --personal`. Without the flag none of it is installed or configured. Tools are listed in [`Brewfile.personal`](Brewfile.personal):
+
+| What | Purpose | Notes |
+|---|---|---|
+| Bible Study (App Store) | Bible reading and study | Needs an App Store sign-in |
+| Logos | Bible study library | Install from logos.com (no cask); Hyper+L and the Alfred Logos workflow open it |
+| `python@3.14` | Base of the `theology-sources` Claude skill's venv (`~/.claude/skills/theology-sources`) | mise has its own Python |
+| QMK, QMK Toolbox, arm-gcc, avr-gcc | Build and flash keyboard firmware | `qmk setup` once (clones `~/qmk_firmware`), then `qmk compile`, `qmk flash` |
+| Mailspring, Proton Mail Bridge, aerc, w3m | Gmail + Proton mail | See [Mail](#mail) |
+| android-commandlinetools | Android SDK tools | `sdkmanager`, `adb`; Java and Gradle stay in the main Brewfile |
+| Setapp app settings | CleanShot X shortcuts (and turning off the native screenshot shortcuts it replaces), Proxyman, login items for CleanShot X, Lungo, Bartender, PixelSnap | See [Setapp apps](#setapp-apps) |
 
 ## Pentesting
 
