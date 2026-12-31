@@ -319,6 +319,7 @@ Optional: `./setup.sh --pentest` on the Mac, `./setup-kali.sh --pentest --remote
 | `just kali-vm` | Downloads Kali's ARM installer (checks the signature with Kali's key and the checksum) and creates a UTM VM on bridged networking (its own LAN address, for LLMNR/ARP-style tests). Then tick "Enable Rosetta" in its settings, install Kali, and run `setup-kali.sh --desktop` inside |
 | `Brewfile.pentest` | nmap, ffuf, feroxbuster, gobuster, nuclei, httpx, subfinder, katana, sqlmap, hashcat (uses the M1 Max GPU), john, jadx, apktool, Ghidra, socat; Burp Suite Community, Caido, Wireshark, UTM |
 | uv tools | impacket, NetExec (`nxc`, pinned release), BloodHound CE ingestor, frida-tools, objection |
+| `just pentestgpt` | Clones your PentestGPT fork to `~/projects/PentestGPT` (or updates it) and puts `pentestgpt-legacy` and `pentestgpt-agent` on PATH. Both default to gpt-oss:20b on the Ollama PC over Tailscale (`.env`, `providers.toml`: created if missing, never committed) |
 
 **Engagements** (`.config/zsh/config.d/08-pentest.zsh`, same commands on Kali):
 

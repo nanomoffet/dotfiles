@@ -1114,6 +1114,8 @@ if $PENTEST; then
 
   pj ssh-setup && diag_ok "SSH shortcuts: ssh kali, ssh kali-socks, kz"
 
+  pj pentestgpt && diag_ok "PentestGPT: pentestgpt-legacy, pentestgpt-agent (local Ollama)"
+
   if pgrep -xq firefox; then
     diag_manual "Pentest browser: quit Firefox, then run: just pentest-browser"
   else
